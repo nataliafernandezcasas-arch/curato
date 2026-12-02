@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { casasDelEquipo } from "@/lib/casa";
+import { filtroDeUsuario } from "@/lib/identidad";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -19,7 +20,9 @@ export default async function DashboardPage() {
   const { data: creator } = await admin
     .from("creators")
     .select("id, owner_id, stage, partnership_stage, welcome_completed_at, onboarding_survey_completed_at")
-    .eq("email", emailLc)
+    // Por su cuenta o por su correo, como el resto de la app: si el correo de
+    // la ficha y el de la cuenta no coinciden, antes acababa en not_approved.
+    .or(filtroDeUsuario(user))
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

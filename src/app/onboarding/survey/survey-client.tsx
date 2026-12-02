@@ -123,7 +123,9 @@ export default function SurveyClient({ questions }: { questions: SurveyQuestion[
   async function handleSubmit() {
     setSubmitting(true);
     setSubmitError(false);
-    const res = await submitSurvey(answers);
+    // Sin red la acción lanza en vez de devolver: se trata como un fallo más, y
+    // el botón no se queda bloqueado hasta recargar.
+    const res = await submitSurvey(answers).catch(() => ({ ok: false as const, error: "network" }));
     if (!res.ok) {
       // El código del servidor va a la consola para diagnosticar; en
       // pantalla, solo el mensaje traducido.

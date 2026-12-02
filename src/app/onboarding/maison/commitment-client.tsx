@@ -44,7 +44,9 @@ export default function CommitmentClient({ maisonName }: { maisonName: string })
     setSubmitting(true);
     setError(null);
 
-    const res = await signCommitment({ accepted, signatory, lang });
+    // Sin red la acción lanza en vez de devolver: se trata como un fallo más, y
+    // el botón no se queda bloqueado hasta recargar.
+    const res = await signCommitment({ accepted, signatory, lang }).catch(() => ({ ok: false as const, error: "network" }));
     if (!res.ok) {
       // El código técnico a la consola; en pantalla, un mensaje traducido.
       if (res.error !== "must_sign" && res.error !== "must_accept") console.error("signCommitment:", res.error);

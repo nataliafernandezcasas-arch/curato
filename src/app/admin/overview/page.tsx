@@ -41,7 +41,8 @@ async function main() {
     count("applications", (q) => q.eq("status", "pending")),
     count("applications", (q) => q.neq("status", "deleted")),
     count("reservations"),
-    count("reservations", (q) => q.in("status", ["pending", "proposed"])),
+    // La app escribe «pending_review»; con «pending» la cifra salía siempre a 0.
+    count("reservations", (q) => q.eq("status", "pending_review")),
     count("venue_suggestions"),
   ]);
 

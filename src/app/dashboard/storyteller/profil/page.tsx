@@ -1,5 +1,6 @@
 "use client";
 
+import { filtroDeUsuario } from "@/lib/identidad";
 import { CiudadesPerfil } from "./ciudades-perfil";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -113,11 +114,15 @@ export default function ProfilPage() {
     (async () => {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (user?.email) {
+      if (user) {
+        // Por cuenta o por correo, como el tablero: solo por correo, el crédito
+        // salía a 0 € si el correo de la ficha no era el de la cuenta.
         const { data } = await supabase
           .from("creators")
           .select("monthly_credit_cop, credit_used_cop")
-          .eq("email", user.email.toLowerCase())
+          .or(filtroDeUsuario(user))
+          .order("created_at", { ascending: false })
+          .limit(1)
           .maybeSingle();
         // Lo gastado sale de las visitas del mes (src/lib/credito.ts).
         const credito = await fetch("/api/storyteller/credito", { cache: "no-store" })

@@ -171,7 +171,8 @@ export async function POST(request: NextRequest) {
         creator_id: creator.id,
         venue_id: venue.id,
         slot_start: slotStart,
-        party_size: partySize && partySize > 0 ? partySize : 1,
+        // Entre 1 y 10, como el contador de la pantalla: antes se aceptaba cualquier cifra.
+        party_size: Math.min(10, Math.max(1, Math.floor(Number(partySize) || 1))),
         nights: nights && nights > 0 ? nights : null,
         status: "pending_review",
         credits_cost: creditsCost,
@@ -196,7 +197,7 @@ export async function POST(request: NextRequest) {
       timeZone: "Europe/Paris",
     });
     const firstName = (creator.full_name || "").split(" ")[0] || "vous";
-    const ps = partySize && partySize > 0 ? partySize : 1;
+    const ps = Math.min(10, Math.max(1, Math.floor(Number(partySize) || 1)));
     try {
       // Aparte: si falla el correo del storyteller, el de la casa sale igual.
       if (creator.email) {

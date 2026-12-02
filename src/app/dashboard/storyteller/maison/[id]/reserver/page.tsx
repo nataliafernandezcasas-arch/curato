@@ -48,6 +48,9 @@ const desdeYmd = (ymd: string) => {
 const capitalizar = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const inicioDelDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
+/** Personas por visita. El servidor aplica el mismo tope. */
+const MAX_PERSONAS = 10;
+
 const TEXTOS = {
   fr: {
     back: "Retour",
@@ -83,6 +86,7 @@ const TEXTOS = {
     fail: "La connexion s'est interrompue. Votre demande est gardée : réessayez.",
     takenCap: "Créneau pris",
     taken: "Ce créneau vient d'être demandé. Choisissez-en un autre.",
+    loadFail: "Les disponibilités n'ont pas pu être chargées. Réessayez dans un instant.",
     refused: "La maison n'accepte pas ce créneau. Choisissez-en un autre.",
     creditCap: "Crédit insuffisant",
     pendingCap: "Visite à compléter",
@@ -126,6 +130,7 @@ const TEXTOS = {
     fail: "The connection dropped. Your request is kept: try again.",
     takenCap: "Slot taken",
     taken: "Someone has just requested this slot. Choose another one.",
+    loadFail: "The availability couldn't be loaded. Try again in a moment.",
     refused: "The house doesn't accept this slot. Choose another one.",
     creditCap: "Not enough credit",
     pendingCap: "Visit to complete",
@@ -169,6 +174,7 @@ const TEXTOS = {
     fail: "Se cortó la conexión. Tu solicitud se ha guardado: vuelve a intentarlo.",
     takenCap: "Franja ocupada",
     taken: "Alguien acaba de pedir esta franja. Elige otra.",
+    loadFail: "No se pudo cargar la disponibilidad. Vuelve a intentarlo en un momento.",
     refused: "La maison no acepta esta franja. Elige otra.",
     creditCap: "Crédito insuficiente",
     pendingCap: "Visita por completar",
@@ -278,6 +284,8 @@ function Reserver({ id }: { id: string }) {
 
   const [casa, setCasa] = useState<Casa | null>(null);
   const [disp, setDisp] = useState<Disponibilidad | null>(null);
+  // Sin esto, un fallo dejaba todos los días apagados y sin explicación.
+  const [dispFallo, setDispFallo] = useState(false);
   const [mes, setMes] = useState<Date>(() => inicial?.dia ?? hoy);
   const [dia, setDia] = useState<Date | undefined>(inicial?.dia);
   const [franja, setFranja] = useState(inicial?.iso ?? "");
@@ -314,9 +322,12 @@ function Reserver({ id }: { id: string }) {
       .maybeSingle()
       .then(({ data }) => setCasa(data as Casa | null));
     fetch(`/api/maison/${id}/availability`, { cache: "no-store" })
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
       .then(setDisp)
-      .catch(() => {});
+      .catch(() => setDispFallo(true));
   }, [id]);
 
   // Por fechas (un hotel) o por horas: lo decide la casa (migración 044) y,
@@ -492,13 +503,16 @@ function Reserver({ id }: { id: string }) {
 
   const volver = `/dashboard/storyteller/maison/${id}`;
   // − 2 +, la misma fila para personas y noches.
-  const contador = (valor: number, set: (n: number) => void, min = 1, max = 99) => (
+  // Los extremos se ven apagados: antes el «+» seguía igual al llegar al tope
+  // y no se entendía por qué no subía.
+  const contador = (valor: number, set: (n: number) => void, min = 1, max = MAX_PERSONAS) => (
     <span className="flex items-center">
       <button
         type="button"
         aria-label="−"
         onClick={() => set(Math.max(min, valor - 1))}
-        className="flex min-h-11 w-11 items-center justify-center text-sous-titre text-text-secondary transition-colors duration-200 ease-curato hover:text-accent"
+        disabled={valor <= min}
+        className="flex min-h-11 w-11 items-center justify-center text-sous-titre text-text-secondary transition-colors duration-200 ease-curato hover:text-accent disabled:pointer-events-none disabled:opacity-30"
       >
         −
       </button>
@@ -507,7 +521,8 @@ function Reserver({ id }: { id: string }) {
         type="button"
         aria-label="+"
         onClick={() => set(Math.min(max, valor + 1))}
-        className="flex min-h-11 w-11 items-center justify-center text-sous-titre text-text-secondary transition-colors duration-200 ease-curato hover:text-accent"
+        disabled={valor >= max}
+        className="flex min-h-11 w-11 items-center justify-center text-sous-titre text-text-secondary transition-colors duration-200 ease-curato hover:text-accent disabled:pointer-events-none disabled:opacity-30"
       >
         +
       </button>
@@ -550,7 +565,10 @@ function Reserver({ id }: { id: string }) {
           </div>
         ) : (
           <>
-            <section className="mt-rango mb-seccion" aria-busy={!disp}>
+            <section className="mt-rango mb-seccion" aria-busy={!disp && !dispFallo}>
+              {dispFallo && !disp && (
+                <p role="alert" className="mb-bloque border-l-2 border-burgundy-vif pl-fila text-legende text-text-primary">{t.loadFail}</p>
+              )}
               {esHotel && (
                 <p className="mb-bloque text-capitale uppercase tracking-capitale text-accent">{t.arrival}</p>
               )}
