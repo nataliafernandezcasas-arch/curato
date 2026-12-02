@@ -1,6 +1,9 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { FONDOS, fondoDePagina } from "@/lib/fondos";
 
 /**
  * The flower behind every dashboard.
@@ -24,8 +27,9 @@ import { motion, useReducedMotion } from "framer-motion";
  * and text sitting over it was unreadable at 0.65. Legibility wins over seeing
  * more of the photograph.
  *
- * La imagen y el velo vienen de .fondo-flor y .fondo-flor-velo (globals.css),
- * así que ninguna pantalla escribe la ruta ni el color.
+ * La foto cambia con la página (src/lib/fondos.ts): cada pantalla tiene la
+ * suya, y al pasar de una a otra se funden en medio segundo. El encuadre y el
+ * velo vienen de .fondo-flor y .fondo-flor-velo (globals.css).
  */
 export default function FloralBackdrop({
   opacity = 0.8,
@@ -48,9 +52,36 @@ export default function FloralBackdrop({
         animate={reduce || !breathe ? undefined : { scale: [1, 1.008, 1] }}
         transition={reduce || !breathe ? undefined : { duration: 18, repeat: Infinity, ease: "easeInOut" }}
       >
-        <div aria-hidden className="fondo-flor h-full w-full" />
+        <Suspense fallback={<Foto src={FONDOS[0]} reduce />}>
+          <FotoDePagina reduce={Boolean(reduce)} />
+        </Suspense>
       </motion.div>
       <div className="fondo-flor-velo absolute inset-0" style={{ "--velo": opacity } as React.CSSProperties} />
     </div>
+  );
+}
+
+// useSearchParams va en su propio Suspense: la sección de la casa viene en la
+// dirección (?section=visitors) y cada sección tiene su foto.
+function FotoDePagina({ reduce }: { reduce: boolean }) {
+  const pathname = usePathname();
+  const section = useSearchParams().get("section");
+  return <Foto src={fondoDePagina(pathname ?? "/", section)} reduce={reduce} />;
+}
+
+function Foto({ src, reduce }: { src: string; reduce: boolean }) {
+  return (
+    <AnimatePresence initial={false}>
+      <motion.div
+        key={src}
+        aria-hidden
+        className="fondo-flor absolute inset-0 h-full w-full"
+        style={{ backgroundImage: `url(${src})` }}
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={reduce ? undefined : { opacity: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+      />
+    </AnimatePresence>
   );
 }
