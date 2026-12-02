@@ -59,6 +59,12 @@ const TB: Record<"fr" | "en" | "es", {
   },
 };
 
+const PESO: Record<string, string> = {
+  fr: "Vos photos sont trop lourdes pour être envoyées ensemble. Retirez-en une ou choisissez des images plus légères.",
+  en: "Your photos are too heavy to send together. Remove one or choose lighter images.",
+  es: "Tus fotos pesan demasiado para enviarlas juntas. Quita una o elige imágenes más ligeras.",
+};
+
 export default function CandidaturePage() {
   const [type, setType] = useState<Type>(null);
   const [form, setForm] = useState({ name: "", email: "", instagram: "", website: "", message: "", photoStyle: "" });
@@ -152,8 +158,15 @@ export default function CandidaturePage() {
 
       const res = await fetch("/api/candidature", { method: "POST", body });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erreur inconnue");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // Un 400 dice qué corregir (la foto, el formato, la edad): se enseña
+        // tal cual. Antes todo se convertía en el mismo error genérico.
+        if (res.status === 413) setError(PESO[lang] ?? PESO.fr);
+        else if (res.status === 400 && typeof data.error === "string") setError(data.error);
+        else setError(t.error);
+        return;
+      }
 
       setSubmitted(true);
     } catch {

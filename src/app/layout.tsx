@@ -17,7 +17,8 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "Curato — París",
+  // En francés y sin raya; las páginas que dan el suyo ya llevan «· Curato».
+  title: "Curato · Paris",
   description: "Un écosystème vivant qui unit storytellers et maisons d'exception à Paris. Sur invitation uniquement.",
   metadataBase: new URL("https://www.curatocollective.com"),
   openGraph: {
@@ -39,7 +40,9 @@ export const metadata: Metadata = {
       { url: "/icon.svg", type: "image/svg+xml" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: "/apple-icon.png",
+    // Lo genera src/app/apple-icon.tsx, que se sirve en /apple-icon: el .png
+    // daba 404 y el acceso directo del iPhone salía sin icono.
+    apple: { url: "/apple-icon", type: "image/png", sizes: "180x180" },
   },
 };
 

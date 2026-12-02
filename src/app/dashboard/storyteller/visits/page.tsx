@@ -63,6 +63,12 @@ function ResumenVisita({ visit, t, lang }: { visit: Visit; t: Record<string, str
   );
 }
 
+const CARGA_FALLIDA: Record<string, string> = {
+  fr: "Vos visites n'ont pas pu être chargées. Réessayez dans un instant.",
+  en: "Your visits couldn't be loaded. Try again in a moment.",
+  es: "No se pudieron cargar tus visitas. Vuelve a intentarlo en un momento.",
+};
+
 export default function MesVisites() {
   const { lang } = useLang();
   const t = translations[lang].visits;
@@ -71,15 +77,19 @@ export default function MesVisites() {
   const [visits, setVisits] = useState<Visit[]>([]);
   const [credito, setCredito] = useState<Credito | null>(null);
   const [loading, setLoading] = useState(true);
+  const [cargaFallida, setCargaFallida] = useState(false);
 
   async function load() {
     try {
       const res = await fetch("/api/reservations/visit");
+      if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       setVisits(data.visits ?? []);
       setCredito(data.credito ?? null);
+      setCargaFallida(false);
     } catch {
-      setVisits([]);
+      // Un fallo no es «aucune visite»: se dice, y las que ya había se quedan.
+      setCargaFallida(true);
     } finally {
       setLoading(false);
     }
@@ -122,6 +132,10 @@ export default function MesVisites() {
             {[1, 2].map((i) => (
               <div key={i} className="h-20 bg-border animate-pulse [animation-duration:1.6s]" />
             ))}
+          </div>
+        ) : cargaFallida && visits.length === 0 ? (
+          <div className="py-respiro text-center">
+            <p className="text-corps text-text-secondary">{CARGA_FALLIDA[lang] ?? CARGA_FALLIDA.fr}</p>
           </div>
         ) : visits.length === 0 ? (
           <div className="py-respiro text-center">

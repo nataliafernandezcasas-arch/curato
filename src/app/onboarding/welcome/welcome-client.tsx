@@ -47,7 +47,9 @@ export default function WelcomeClient() {
     setSubmitting(true);
     setError(null);
 
-    const res = await completeWelcome({ termsAccepted, privacyAccepted });
+    // Sin red la acción lanza en vez de devolver: se trata como un fallo más, y
+    // el botón no se queda bloqueado hasta recargar.
+    const res = await completeWelcome({ termsAccepted, privacyAccepted }).catch(() => ({ ok: false as const, error: "network" }));
     if (!res.ok) {
       // El código técnico va a la consola, no a la pantalla.
       console.error("completeWelcome:", res.error);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useNativePlatform } from "@/lib/native/use-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeSlash } from "@/components/member/iconos";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { translations } from "@/lib/i18n/translations";
@@ -24,7 +24,12 @@ export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   // La clave del error, no el texto: si cambia el idioma, el error cambia con él.
-  const [error, setError] = useState<"" | "errorPassword" | "errorConnection">("");
+  const [error, setError] = useState<"" | "errorPassword" | "errorConnection" | "errorNotApproved">("");
+  // Quien entra sin cuenta de miembro aprobada vuelve aquí con
+  // ?error=not_approved. Antes el formulario salía vacío, sin explicación.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("error") === "not_approved") setError("errorNotApproved");
+  }, []);
   const [resetSent, setResetSent] = useState(false);
 
   // El login se hace en el servidor: el handle se traduce a correo allí y el
@@ -47,13 +52,15 @@ export default function SignInPage() {
         // Un solo mensaje: decir "ese handle no existe" es decir quién está en
         // el club.
         setError(res.status === 401 ? "errorPassword" : "errorConnection");
+        setLoading(false);
         return;
       }
 
+      // El botón sigue en «cargando» hasta que llega el tablero: antes se
+      // reactivaba antes de salir y se podía pulsar otra vez.
       window.location.href = data.forcePasswordChange ? "/auth/change-password" : "/dashboard";
     } catch {
       setError("errorConnection");
-    } finally {
       setLoading(false);
     }
   }

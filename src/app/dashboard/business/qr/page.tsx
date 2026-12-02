@@ -231,6 +231,12 @@ export default function MaisonScanner({ searchParams }: { searchParams: Promise<
   const hora = (iso: string) =>
     new Date(iso).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
+  const ymdParis = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+  const dia = (iso: string) =>
+    ymdParis(new Date(iso)) === ymdParis(new Date())
+      ? t.today
+      : new Date(iso).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+
   const ficha = (v: Visita) => (
     <div className="my-rango flex items-center gap-fila">
       <div className="h-[120px] w-[96px] shrink-0 overflow-hidden rounded-[14px]" style={{ backgroundColor: "rgba(245,239,228,0.08)" }}>
@@ -247,7 +253,9 @@ export default function MaisonScanner({ searchParams }: { searchParams: Promise<
         <p className="font-titulo text-sous-titre">{v.name}</p>
         {v.handle && <p className="text-legende" style={{ color: CHAMPAGNE }}>@{v.handle.replace(/^@/, "")}</p>}
         <p className="mt-bloque text-legende tabular-nums">
-          {t.today} · {hora(v.slotStart)} · {t.party(v.partySize)}
+          {/* «Aujourd'hui» solo si es hoy: la ficha sale también en «Pas
+              aujourd'hui», y ahí decía hoy para una visita de otro día. */}
+          {dia(v.slotStart)} · {hora(v.slotStart)} · {t.party(v.partySize)}
         </p>
       </div>
     </div>

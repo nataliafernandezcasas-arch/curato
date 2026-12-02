@@ -294,6 +294,7 @@ export function PanelVisita({
     )
   );
   const [guardando, setGuardando] = useState(false);
+  const [porteeFallo, setPorteeFallo] = useState(false);
   const [guardado, setGuardado] = useState(false);
   // La captura que se está leyendo, y cómo fue cada una.
   const [leyendo, setLeyendo] = useState<string | null>(null);
@@ -339,6 +340,7 @@ export function PanelVisita({
   async function guardarPortee() {
     setGuardando(true);
     setGuardado(false);
+    setPorteeFallo(false);
     try {
       const res = await fetch("/api/reservations/visit", {
         method: "POST",
@@ -351,7 +353,10 @@ export function PanelVisita({
       if (res.ok) {
         setGuardado(true);
         onChanged();
-      }
+      } else setPorteeFallo(true);
+    } catch {
+      // Antes un fallo no decía nada y las cifras parecían guardadas.
+      setPorteeFallo(true);
     } finally {
       setGuardando(false);
     }
@@ -540,6 +545,7 @@ export function PanelVisita({
             </Button>
           </div>
           {guardado && !visit.pending && <p className="mt-bloque text-legende text-sauge-vif">{PORTEE[lang].saved}</p>}
+          {porteeFallo && <p className="mt-bloque text-legende text-copper-vif">{ERROR_SUBIDA[lang].fallo}</p>}
         </div>
 
         <div className="mt-fila">

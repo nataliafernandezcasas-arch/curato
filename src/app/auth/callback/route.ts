@@ -6,7 +6,10 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const token_hash = searchParams.get("token_hash");
   const type = searchParams.get("type");
-  const next = searchParams.get("next") ?? "/dashboard";
+  // Solo un camino de esta web. «//otrositio.com» o una URL completa mandaban
+  // fuera de Curato a quien abría un enlace de acceso o de recuperación.
+  const pedido = searchParams.get("next") ?? "/dashboard";
+  const next = /^\/(?![\/\\])/.test(pedido) ? pedido : "/dashboard";
 
   const supabase = await createClient();
 
