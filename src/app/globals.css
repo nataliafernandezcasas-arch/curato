@@ -507,8 +507,11 @@ html[data-native] body:has(.barra-cabecera) {
   /* El fondo de cada pantalla (FloralBackdrop): la flor con su velo. Una sola
      declaración, sin un condicional en cada pantalla. Cuando llegue la piel
      nueva, aquí entra también el papel claro sobre flor-claire.jpg. */
+  /* La foto la pone cada página (src/lib/fondos.ts); aquí, solo el encuadre. */
   .fondo-flor {
-    background: url(/flor-bg.jpg) center / cover no-repeat;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
   }
   .fondo-flor-velo {
     background: #14100E;
