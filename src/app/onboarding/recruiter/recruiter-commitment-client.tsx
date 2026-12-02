@@ -160,7 +160,9 @@ export default function RecruiterCommitmentClient({ recruiterName }: { recruiter
     if (!date) return setError("errorDate");
     setSubmitting(true);
     setError(null);
-    const res = await signRecruiterCommitment({ accepted, signatory, place, date });
+    // Sin red la acción lanza en vez de devolver: se trata como un fallo más, y
+    // el botón no se queda bloqueado hasta recargar.
+    const res = await signRecruiterCommitment({ accepted, signatory, place, date }).catch(() => ({ ok: false as const, error: "network" }));
     if (!res.ok) {
       // El código técnico a la consola; en pantalla, un mensaje que se entienda.
       console.error("signRecruiterCommitment:", res.error);

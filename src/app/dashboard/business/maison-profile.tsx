@@ -186,7 +186,8 @@ export default function MaisonProfile({ t, lang }: { t: T; lang: Lang }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url }),
     });
-    const d = await res.json();
+    // Si la respuesta no es JSON (un 500 de la plataforma), no se rompe.
+    const d = await res.json().catch(() => ({}));
     if (res.ok) setPhotos(d.photos ?? []);
   }
 

@@ -116,8 +116,21 @@ export default function MaisonBilling() {
     inTrial = now < trialEnd;
     daysLeft = Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
     // Billing is anchored at the trial end (first paid date), then monthly.
-    nextPayment = new Date(trialEnd);
-    while (nextPayment <= now) nextPayment.setMonth(nextPayment.getMonth() + 1);
+    // Cada mes desde el ancla, y no sumando un mes al anterior: un 31 de enero
+    // más un mes daba el 3 de marzo, y desde ahí la fecha se iba corriendo.
+    // Un mes sin ese día cae en su último día.
+    const ancla = trialEnd;
+    const mesN = (k: number) => {
+      const y = ancla.getFullYear();
+      const m = ancla.getMonth() + k;
+      const ultimo = new Date(y, m + 1, 0).getDate();
+      const d = new Date(ancla);
+      d.setFullYear(y, m, Math.min(ancla.getDate(), ultimo));
+      return d;
+    };
+    let k = 0;
+    while (mesN(k) <= now) k++;
+    nextPayment = mesN(k);
   }
 
   // El estado sube al titular, así que sale de la lista.

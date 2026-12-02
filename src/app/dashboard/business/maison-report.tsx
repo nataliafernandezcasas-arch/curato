@@ -44,6 +44,8 @@ const TEXTOS: Record<
     kicker: string;
     visitsOf: (n: number) => string;
     below: (n: number) => string;
+    belowSoFar: (n: number) => string;
+    loadFail: string;
     pending: (n: number) => string;
     empty: string;
     previous: string;
@@ -74,6 +76,8 @@ const TEXTOS: Record<
     kicker: "Rapport mensuel",
     visitsOf: (n) => `visites sur les ${n} garanties`,
     below: (n) => `Ce mois-ci est en dessous des ${n} visites garanties : le mois suivant vous est offert.`,
+    belowSoFar: (n) => `Le mois est en cours. S'il se termine en dessous des ${n} visites garanties, le mois suivant vous est offert.`,
+    loadFail: "Le rapport n'a pas pu être chargé. Réessayez dans un instant.",
     pending: (n) => (n > 1 ? `${n} visites n'ont pas encore déclaré leurs chiffres.` : "Une visite n'a pas encore déclaré ses chiffres."),
     empty: "Aucune visite ce mois-ci.",
     previous: "Mois précédent",
@@ -103,6 +107,8 @@ const TEXTOS: Record<
     kicker: "Monthly report",
     visitsOf: (n) => `visits of the ${n} guaranteed`,
     below: (n) => `This month is below the ${n} guaranteed visits: the next one is on us.`,
+    belowSoFar: (n) => `The month is still running. If it ends below the ${n} guaranteed visits, the next one is on us.`,
+    loadFail: "The report couldn't be loaded. Try again in a moment.",
     pending: (n) => (n > 1 ? `${n} visits haven't declared their figures yet.` : "One visit hasn't declared its figures yet."),
     empty: "No visits this month.",
     previous: "Previous month",
@@ -132,6 +138,8 @@ const TEXTOS: Record<
     kicker: "Informe mensual",
     visitsOf: (n) => `visitas de las ${n} garantizadas`,
     below: (n) => `Este mes está por debajo de las ${n} visitas garantizadas: el siguiente es gratis.`,
+    belowSoFar: (n) => `El mes sigue en curso. Si termina por debajo de las ${n} visitas garantizadas, el siguiente es gratis.`,
+    loadFail: "No se pudo cargar el informe. Vuelve a intentarlo en un momento.",
     pending: (n) => (n > 1 ? `${n} visitas todavía no han declarado sus cifras.` : "Una visita todavía no ha declarado sus cifras."),
     empty: "Ninguna visita este mes.",
     previous: "Mes anterior",
@@ -226,7 +234,8 @@ export default function MaisonReport() {
   }, [mes]);
 
   if (cargando) return <div className="h-64 animate-pulse bg-border [animation-duration:1.6s]" />;
-  if (!informe) return null;
+  // Antes un fallo dejaba la pestaña en blanco, sin cabecera ni explicación.
+  if (!informe) return <p className="py-respiro text-center text-corps text-text-secondary">{t.loadFail}</p>;
 
   const cifra = (n: number | null) => (n == null ? "—" : n.toLocaleString(lang));
   const fecha = (iso: string) => new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "Europe/Paris" });
@@ -268,12 +277,19 @@ export default function MaisonReport() {
 
         {/* La cifra que justifica la suscripción. */}
         <p className="mt-fila flex items-baseline gap-bloque">
-          <span className={`text-cifra font-light leading-none tabular-nums ${informe.belowMinimum ? "text-copper-vif" : "text-accent"}`}>
+          <span className={`text-cifra font-light leading-none tabular-nums ${informe.belowMinimum && !esEsteMes ? "text-copper-vif" : "text-accent"}`}>
             {informe.visits}
           </span>
           <span className="text-legende text-text-secondary">{t.visitsOf(informe.guaranteed)}</span>
         </p>
-        {informe.belowMinimum && <p className="mt-fila max-w-[46ch] text-corps text-copper-vif">{t.below(informe.guaranteed)}</p>}
+        {/* En el mes en curso no está «por debajo» todavía: el día 2 eso
+            asustaba. Se dice qué pasa si termina así. */}
+        {informe.belowMinimum &&
+          (esEsteMes ? (
+            <p className="mt-fila max-w-[46ch] text-legende text-text-secondary">{t.belowSoFar(informe.guaranteed)}</p>
+          ) : (
+            <p className="mt-fila max-w-[46ch] text-corps text-copper-vif">{t.below(informe.guaranteed)}</p>
+          ))}
 
         {/* El informe en PDF, para reenviarlo. Un enlace de verdad: en la app
             abre la vista del PDF de iOS, con su botón de compartir. */}

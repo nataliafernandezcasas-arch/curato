@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
+import { parisParts, parisToIso } from "@/lib/availability";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { googleCalendarUrl, buildIcs } from "@/lib/calendar";
@@ -102,7 +103,9 @@ export async function GET() {
     const filas = pendientes ?? [];
     const dossiers = await buildDossiers(admin, filas.map((r) => r.creator_id));
 
-    const desde = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), 1));
+    // El 1 a medianoche en París, como el informe. Con el mes de UTC, las
+    // visitas de la primera o la última hora del mes caían en el otro.
+    const desde = new Date(parisToIso(`${parisParts(ahora).ymd.slice(0, 7)}-01`, "00:00"));
     const monthVisits = await visitasDelMes(admin, maison.id, desde);
 
     // Qué días tiene abiertos la casa. Si no llegan demandas, el motivo suele

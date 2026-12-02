@@ -20,6 +20,12 @@ import Link from "next/link";
 import type { Lang } from "@/lib/i18n/translations";
 
 // El buscador y la fila de las nuevas.
+const CARNET_FALLO: Record<Lang, string> = {
+  fr: "Les adresses n'ont pas pu être chargées. Réessayez dans un instant.",
+  en: "The addresses couldn't be loaded. Try again in a moment.",
+  es: "No se pudieron cargar las direcciones. Vuelve a intentarlo en un momento.",
+};
+
 const BUSCAR: Record<Lang, { nuevas: string; nada: (q: string) => string }> = {
   fr: {
     nuevas: "Nouvelles adresses",
@@ -104,6 +110,7 @@ export default function InfluencerDashboard() {
   const [profileLoading, setProfileLoading] = useState(true);
   const [catFilter, setCatFilter] = useState("all");
   const [maisonsLoading, setMaisonsLoading] = useState(true);
+  const [maisonsFallo, setMaisonsFallo] = useState(false);
   const [preview, setPreview] = useState(false);
 
   // Before launch, accepted storytellers see a "coming soon" screen instead of
@@ -165,7 +172,14 @@ export default function InfluencerDashboard() {
         .eq("is_reservable", true)
         .order("signed_at", { ascending: false, nullsFirst: false });
 
-      if (error) console.error("Maisons query failed:", error);
+      if (error) {
+        // Un carnet que no carga no es un carnet vacío: se dice, en vez de
+        // enseñar «aucune adresse» y el formulario para proponer una.
+        console.error("Maisons query failed:", error);
+        setMaisonsFallo(true);
+        setMaisonsLoading(false);
+        return;
+      }
 
       // Las maisons de prueba solo las ve un creador de prueba. Van en
       // consultas aparte y tolerantes: si la columna is_test aún no existe
@@ -423,6 +437,8 @@ export default function InfluencerDashboard() {
                     </div>
                   ))}
                 </div>
+              ) : maisonsFallo ? (
+                <p className="py-respiro text-center text-corps text-text-secondary">{(CARNET_FALLO[lang] ?? CARNET_FALLO.fr)}</p>
               ) : filteredMaisons.length === 0 ? (
                 <div className="py-respiro text-center">
                   {/* Si la casa buscada no está, se puede pedir: así sabemos a

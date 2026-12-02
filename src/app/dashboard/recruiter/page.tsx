@@ -156,6 +156,7 @@ export default function RecruiterDashboard() {
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [adding, setAdding] = useState(false);
+  const [savingIban, setSavingIban] = useState(false);
   // Los avisos se guardan por su clave en T, no por su texto: si cambia el
   // idioma, cambian con él.
   const [addMsg, setAddMsg] = useState<"" | "msgProposed" | "msgError">("");
@@ -180,30 +181,44 @@ export default function RecruiterDashboard() {
     if (name.trim().length < 2) return;
     setAdding(true);
     setAddMsg("");
-    const res = await fetch("/api/recruiter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "add_prospect", maison_name: name, maison_email: email, notes }),
-    });
-    setAdding(false);
-    if (res.ok) {
-      setName(""); setEmail(""); setNotes("");
-      setAddMsg("msgProposed");
-      load();
-    } else {
+    // Sin red, el botón se quedaba en «cargando» para siempre.
+    try {
+      const res = await fetch("/api/recruiter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "add_prospect", maison_name: name, maison_email: email, notes }),
+      });
+      if (res.ok) {
+        setName(""); setEmail(""); setNotes("");
+        setAddMsg("msgProposed");
+        load();
+      } else {
+        setAddMsg("msgError");
+      }
+    } catch {
       setAddMsg("msgError");
+    } finally {
+      setAdding(false);
     }
   }
 
   async function saveIban(e: React.FormEvent) {
     e.preventDefault();
+    if (savingIban) return;
     setIbanMsg("");
-    const res = await fetch("/api/recruiter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "save_iban", iban }),
-    });
-    setIbanMsg(res.ok ? "msgIbanSaved" : "msgIbanError");
+    setSavingIban(true);
+    try {
+      const res = await fetch("/api/recruiter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save_iban", iban }),
+      });
+      setIbanMsg(res.ok ? "msgIbanSaved" : "msgIbanError");
+    } catch {
+      setIbanMsg("msgIbanError");
+    } finally {
+      setSavingIban(false);
+    }
   }
 
   const inputClass =
@@ -310,7 +325,7 @@ export default function RecruiterDashboard() {
             <input className={inputClass} value={iban} onChange={(e) => setIban(e.target.value)} placeholder={t.phIban} />
           </div>
           {ibanMsg && <p className="font-serif text-legende text-champagne/80">{t[ibanMsg]}</p>}
-          <Button type="submit">{t.btnSaveIban}</Button>
+          <Button type="submit" disabled={savingIban}>{t.btnSaveIban}</Button>
         </form>
       </section>
 
