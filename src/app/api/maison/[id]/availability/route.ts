@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parisParts } from "@/lib/availability";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { agendaDe } from "@/lib/agenda";
@@ -24,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // Slots already requested/confirmed (so they can't be double-booked).
     const { data: taken } = await admin
       .from("reservations")
-      .select("slot_start")
+      .select("slot_start, nights")
       .eq("venue_id", id)
       .in("status", ["pending_review", "confirmed"]);
 
@@ -37,6 +38,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       availability: venue.availability ?? [],
       blocked: venue.blocked_slots ?? [],
       taken: (taken ?? []).map((r) => r.slot_start).filter(Boolean),
+      // En un hotel, cada estancia ocupa sus noches, no solo su día de llegada.
+      stays: (taken ?? [])
+        .filter((r) => r.slot_start)
+        .map((r) => ({ ymd: parisParts(r.slot_start as string).ymd, nights: Number(r.nights) || 1 })),
       // Los servicios y sus precios, tal como los escribe la propia maison. El
       // creador recibe euros, así que lo que ve antes de reservar tiene que ser
       // el precio real de la casa y no una unidad inventada.

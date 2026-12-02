@@ -193,8 +193,18 @@ export async function POST(request: NextRequest) {
       if (data?.publicUrl) newUrls.push(data.publicUrl);
     }
 
+    // Ninguna foto llegó al almacenamiento: decirlo, no responder «ok» con la
+    // misma galería de antes.
+    if (files.length > 0 && newUrls.length === 0) {
+      return NextResponse.json({ error: "upload" }, { status: 502 });
+    }
+
     const photos = [...(maison.photos ?? []), ...newUrls];
-    await admin.from("comercios").update({ photos }).eq("id", maison.id);
+    const { error: dbErr } = await admin.from("comercios").update({ photos }).eq("id", maison.id);
+    if (dbErr) {
+      console.error("Maison photos save error:", dbErr);
+      return NextResponse.json({ error: "save" }, { status: 500 });
+    }
     return NextResponse.json({ ok: true, photos });
   } catch (err) {
     console.error("Maison profile POST error:", err);

@@ -180,18 +180,21 @@ const NOTA: Record<Lang, { title: string; hint: string; placeholder: string }> =
   },
 };
 
-const NO_GUARDADO: Record<Lang, { offer: string; otro: string }> = {
+const NO_GUARDADO: Record<Lang, { offer: string; otro: string; carga: string }> = {
   fr: {
     offer: "Votre offre n'a pas été enregistrée. Réessayez dans un instant.",
     otro: "Tout n'a pas été enregistré. Réessayez dans un instant.",
+    carga: "Votre offre n'a pas pu être chargée. Rechargez la page avant de modifier quoi que ce soit.",
   },
   en: {
     offer: "Your offer wasn't saved. Try again in a moment.",
     otro: "Not everything was saved. Try again in a moment.",
+    carga: "Your offer couldn't be loaded. Reload the page before changing anything.",
   },
   es: {
     offer: "Tu oferta no se guardó. Vuelve a intentarlo en un momento.",
     otro: "No se guardó todo. Vuelve a intentarlo en un momento.",
+    carga: "No se pudo cargar tu oferta. Recarga la página antes de cambiar nada.",
   },
 };
 
@@ -205,6 +208,9 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
   const [menuUrls, setMenuUrls] = useState<string[]>([]);
   const [nota, setNota] = useState("");
   const [loading, setLoading] = useState(true);
+  // Si la carga falla, el editor sale vacío: guardar entonces borraría la
+  // agenda y la oferta de verdad. Se avisa y se bloquea el botón.
+  const [cargaFallida, setCargaFallida] = useState(false);
   const [saving, setSaving] = useState(false);
   const { aviso, mostrar, cerrar } = useToast();
   const [uploading, setUploading] = useState(false);
@@ -213,7 +219,10 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
 
   useEffect(() => {
     fetch("/api/maison/offer")
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
       .then((d) => {
         setAvailability(d.availability ?? []);
         if (d.agenda) setAgenda(d.agenda);
@@ -224,7 +233,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
         setMenuUrls(d.menuUrls ?? []);
         setNota(d.note ?? "");
       })
-      .catch(() => {})
+      .catch(() => setCargaFallida(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -304,6 +313,9 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
         else if (errores.includes("agenda")) mostrar(AGENDA[lang].notSaved, "caido");
         else mostrar(NO_GUARDADO[lang].otro, "caido");
       }
+    } catch {
+      // Sin red: antes no salía nada y la casa creía haber guardado.
+      mostrar(NO_GUARDADO[lang].otro, "caido");
     } finally {
       setSaving(false);
     }
@@ -373,6 +385,11 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
 
   return (
     <div className="max-w-[820px] mx-auto space-y-6 pb-8">
+      {cargaFallida && (
+        <p role="alert" className="border-l-2 border-burgundy-vif pl-fila text-legende text-text-primary">
+          {NO_GUARDADO[lang].carga}
+        </p>
+      )}
       {/* La oferta, primero y distinta de los demás bloques: es lo que la
           casa da, y al lado va lo que recibe a cambio. Solo el importe, sin
           más, asustaba (revisión de diseño, 2026-10-20). */}
@@ -599,7 +616,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
           cambiaba de texto dos segundos y medio para decir que había guardado.
           Ahora es el botón de siempre, y la confirmación llega como aviso. */}
       <div className="flex items-center gap-4">
-        <Button onClick={save} disabled={saving || fueraDeRango}>{t.offerSave}</Button>
+        <Button onClick={save} disabled={saving || fueraDeRango || cargaFallida}>{t.offerSave}</Button>
       </div>
       <Toast aviso={aviso} onClose={cerrar} />
     </div>

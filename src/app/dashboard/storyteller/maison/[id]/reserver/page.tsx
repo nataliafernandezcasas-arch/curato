@@ -11,8 +11,8 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 import { translations, type Lang } from "@/lib/i18n/translations";
 import { createClient } from "@/lib/supabase/client";
 import { canBypassLaunchGate, isBeforeLaunch } from "@/lib/launch";
-import { demasiadoPronto, parisParts, parisToIso, type AvailWindow } from "@/lib/availability";
-import { agendaDe, estanciaImposible, PASO_MINUTOS, type Agenda } from "@/lib/agenda";
+import { demasiadoPronto, finEfectivo, parisParts, parisToIso, type AvailWindow } from "@/lib/availability";
+import { agendaDe, estanciaImposible, estanciaSeSolapa, nochesOcupadas, PASO_MINUTOS, type Agenda, type EstanciaOcupada } from "@/lib/agenda";
 import { Button, ButtonLink } from "@/components/member/button";
 import { Row } from "@/components/member/row";
 import { Section } from "@/components/member/section";
@@ -26,6 +26,7 @@ type Disponibilidad = {
   availability: AvailWindow[];
   blocked: { date: string }[];
   taken: string[];
+  stays?: EstanciaOcupada[];
   services: Servicio[];
   offerEur?: number | null;
 };
@@ -339,6 +340,8 @@ function Reserver({ id }: { id: string }) {
     [disp]
   );
   const cerrados = useMemo(() => new Set((disp?.blocked ?? []).map((b) => b.date)), [disp]);
+  // Las noches que ya ocupan otras estancias del hotel.
+  const nochesPedidas = useMemo(() => nochesOcupadas(disp?.stays ?? []), [disp]);
 
   /** Las franjas de un día, incluidas las ocupadas: se ven, no se pulsan. */
   function franjasDe(d: Date): Franja[] {
@@ -348,7 +351,7 @@ function Reserver({ id }: { id: string }) {
     const out: Franja[] = [];
     for (const w of disp.availability.filter((x) => x.day === d.getDay())) {
       const [sh, sm] = w.start.split(":").map(Number);
-      const [eh, em] = w.end.split(":").map(Number);
+      const [eh, em] = finEfectivo(w).split(":").map(Number);
       for (let m = sh * 60 + sm; m < eh * 60 + em; m += PASO_MINUTOS) {
         const hm = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
         const iso = parisToIso(ymd, hm);
@@ -366,7 +369,12 @@ function Reserver({ id }: { id: string }) {
     if (cerrados.has(ymdDe(d))) return true;
     // La llegada, a partir de mañana, un día que el hotel acepte llegadas y sin
     // ninguna noche cerrada en la estancia.
-    if (esHotel) return d <= hoy || estanciaImposible(ymdDe(d), noches, agenda, disp.blocked ?? []) !== null;
+    if (esHotel)
+      return (
+        d <= hoy ||
+        estanciaImposible(ymdDe(d), noches, agenda, disp.blocked ?? []) !== null ||
+        estanciaSeSolapa(ymdDe(d), noches, nochesPedidas)
+      );
     if (conAgenda) return !disp.availability.some((w) => w.day === d.getDay());
     return false;
   }

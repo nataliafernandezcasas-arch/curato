@@ -4,8 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendReservationRequested, sendMaisonNewRequest } from "@/lib/emails";
 import { avisar, AVISOS } from "@/lib/push/avisos";
 import { pendientesDe } from "@/lib/pendientes";
-import { agendaDe, estanciaImposibleDesde } from "@/lib/agenda";
-import { demasiadoPronto, isOpenSlot } from "@/lib/availability";
+import { agendaDe, estanciaImposibleDesde, estanciaSeSolapa, nochesOcupadas } from "@/lib/agenda";
+import { demasiadoPronto, isOpenSlot, parisParts } from "@/lib/availability";
 import { filtroDeUsuario } from "@/lib/identidad";
 import { creditoDelMes, mesDeParis } from "@/lib/credito";
 import { rangoDe } from "@/lib/oferta";
@@ -120,6 +120,23 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
     if (clash) {
       return NextResponse.json({ code: "taken", error: "Créneau déjà réservé." }, { status: 409 });
+    }
+    // Un hotel: que ninguna noche de la estancia pise otra ya pedida o
+    // confirmada. Antes solo se miraba la llegada idéntica.
+    if (agenda.modo === "dates") {
+      const { data: estancias } = await admin
+        .from("reservations")
+        .select("slot_start, nights")
+        .eq("venue_id", venue.id)
+        .in("status", ["pending_review", "confirmed"]);
+      const ocupadas = nochesOcupadas(
+        (estancias ?? [])
+          .filter((r) => r.slot_start)
+          .map((r) => ({ ymd: parisParts(r.slot_start as string).ymd, nights: Number(r.nights) || 1 }))
+      );
+      if (estanciaSeSolapa(parisParts(slotStart).ymd, Number(nights) || 1, ocupadas)) {
+        return NextResponse.json({ code: "taken", error: "Ces dates sont déjà demandées." }, { status: 409 });
+      }
     }
 
     // 4. Lo que cuesta la visita: la oferta de la casa en euros (migración 043),

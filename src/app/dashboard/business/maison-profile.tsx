@@ -8,6 +8,7 @@ import { translations, Lang } from "@/lib/i18n/translations";
 import { COMUN } from "@/lib/i18n/comun";
 import { Button } from "@/components/member/button";
 import { Collage } from "@/components/member/collage";
+import { downscaleImage } from "@/lib/image-downscale";
 
 type T = Record<string, string>;
 
@@ -97,6 +98,7 @@ export default function MaisonProfile({ t, lang }: { t: T; lang: Lang }) {
   const [saving, setSaving] = useState(false);
   // Un aviso y no su texto: si cambia el idioma, el aviso cambia con él.
   const [hdRejected, setHdRejected] = useState(false);
+  const [uploadError, setUploadError] = useState(false);
   const [preview, setPreview] = useState(false);
   const [maisonId, setMaisonId] = useState<string | null>(null);
   const dragFrom = useRef<number | null>(null);
@@ -147,6 +149,7 @@ export default function MaisonProfile({ t, lang }: { t: T; lang: Lang }) {
   async function uploadPhotos(files: FileList | null) {
     if (!files || files.length === 0) return;
     setHdRejected(false);
+    setUploadError(false);
     setUploading(true);
     try {
       const arr = Array.from(files);
@@ -154,11 +157,24 @@ export default function MaisonProfile({ t, lang }: { t: T; lang: Lang }) {
       const ok = arr.filter((_, i) => checks[i]);
       if (ok.length < arr.length) setHdRejected(true);
       if (ok.length === 0) return;
-      const form = new FormData();
-      ok.forEach((f) => form.append("files", f));
-      const res = await fetch("/api/maison/profile", { method: "POST", body: form });
-      const d = await res.json();
-      if (res.ok) setPhotos(d.photos ?? []);
+      // Una foto por petición y reducida a 2560 px, que sigue siendo HD: Vercel
+      // corta cualquier cuerpo de más de 4,5 MB, y dos fotos de iPhone juntas
+      // ya pasaban, así que la subida fallaba sin decir nada.
+      let fallos = 0;
+      for (const original of ok) {
+        try {
+          const file = await downscaleImage(original, 2560);
+          const form = new FormData();
+          form.append("files", file);
+          const res = await fetch("/api/maison/profile", { method: "POST", body: form });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && Array.isArray(d.photos)) setPhotos(d.photos);
+          else fallos++;
+        } catch {
+          fallos++;
+        }
+      }
+      if (fallos > 0) setUploadError(true);
     } finally {
       setUploading(false);
     }
@@ -484,6 +500,7 @@ export default function MaisonProfile({ t, lang }: { t: T; lang: Lang }) {
             </FilePicker>
           </div>
           {hdRejected && <p className="font-serif text-legende text-copper-vif mt-3 border-l border-copper-vif pl-3">{t.profileHdRejected}</p>}
+          {uploadError && <p className="font-serif text-legende text-copper-vif mt-3 border-l border-copper-vif pl-3">{t.profileUploadError}</p>}
         </div>
 
         {/* Description */}

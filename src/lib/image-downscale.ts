@@ -13,7 +13,7 @@ const QUALITY = 0.82;
  * HEIC on some versions, a corrupt image), the original is returned untouched
  * and the size check upstream decides its fate.
  */
-export async function downscaleImage(file: File): Promise<File> {
+export async function downscaleImage(file: File, maxEdge: number = MAX_EDGE): Promise<File> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -22,7 +22,7 @@ export async function downscaleImage(file: File): Promise<File> {
   }
 
   const { width, height } = bitmap;
-  const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
+  const scale = Math.min(1, maxEdge / Math.max(width, height));
 
   // Already small enough, and re-encoding would only lose detail.
   if (scale === 1 && file.type === "image/jpeg") {

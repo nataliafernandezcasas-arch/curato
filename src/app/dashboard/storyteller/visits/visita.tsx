@@ -215,7 +215,7 @@ export function horasRestantes(slotStart: string): number | null {
   return quedan > 0 ? quedan : null;
 }
 
-export type StatusKey = "confirmed" | "pending" | "visited" | "declined" | "cancelled" | "noShow";
+export type StatusKey = "confirmed" | "pending" | "visited" | "declined" | "cancelled" | "noShow" | "expired";
 
 export const STATUS_KEY: Record<string, StatusKey> = {
   confirmed: "confirmed",
@@ -228,6 +228,16 @@ export const STATUS_KEY: Record<string, StatusKey> = {
   no_show: "noShow",
 };
 
+/** Una demanda sin respuesta cuya hora ya pasó: la casa ya no puede aceptarla. */
+export function caducada(v: Pick<Visit, "status" | "slotStart">): boolean {
+  return v.status === "pending_review" && new Date(v.slotStart).getTime() < Date.now();
+}
+
+export function statusKeyOf(v: Pick<Visit, "status" | "slotStart">): StatusKey {
+  if (caducada(v)) return "expired";
+  return STATUS_KEY[v.status] ?? "pending";
+}
+
 // Sauge lo cumplido, copper lo que tiene plazo, burgundy lo que se cayó.
 export const STATUS_TONE: Record<StatusKey, string> = {
   confirmed: "text-sauge-vif",
@@ -236,6 +246,7 @@ export const STATUS_TONE: Record<StatusKey, string> = {
   declined: "text-burgundy-vif",
   noShow: "text-burgundy-vif",
   cancelled: "text-text-muted",
+  expired: "text-text-muted",
 };
 
 /** Se ordena por lo que toca hacer, no por fecha. */
@@ -243,6 +254,8 @@ export function groupOf(v: Visit): "todo" | "upcoming" | "past" {
   // Con fotos pero sin todas las cifras sigue por hacer: bloquea las reservas.
   if (v.photos.length > 0) return v.pending ? "todo" : "past";
   if (v.status === "declined" || v.status === "cancelled" || v.status === "no_show") return "past";
+  // La casa ya no puede aceptarla (la API la da por caducada): no es «à venir».
+  if (caducada(v)) return "past";
   // Registrada por la casa cuenta como hecha aunque aún no sea la hora.
   const yaPasó = new Date(v.slotStart).getTime() < Date.now() || Boolean(v.visitedAt);
   if (!yaPasó) return "upcoming";
@@ -344,8 +357,12 @@ export function PanelVisita({
     }
   }
 
-  const statusKey = STATUS_KEY[visit.status] ?? "pending";
-  const canUpload = visit.status === "confirmed" || visit.status === "completed";
+  const statusKey = statusKeyOf(visit);
+  // Solo cuando la visita ya pasó, o la casa la registró: antes de la hora el
+  // servidor rechaza las fotos, y el botón y la cuenta atrás de 24 h no tienen
+  // sentido en una visita de la semana que viene.
+  const yaPasó = new Date(visit.slotStart).getTime() <= Date.now() || Boolean(visit.visitedAt);
+  const canUpload = (visit.status === "confirmed" || visit.status === "completed") && yaPasó;
 
   const dateLabel = new Date(visit.slotStart).toLocaleDateString(lang, {
     day: "numeric",

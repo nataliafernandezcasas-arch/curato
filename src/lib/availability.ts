@@ -43,6 +43,16 @@ export function parisToIso(ymd: string, hm: string): string {
   return new Date(supuesto - desfase).toISOString();
 }
 
+/**
+ * Dónde acaba de verdad una franja. Un servicio de noche se escribe 19:00 → 01:00:
+ * el fin es menor que el inicio, y antes eso daba cero huecos aunque el día
+ * saliera abierto. Se lee como «hasta medianoche»: nadie reserva una visita
+ * que empiece a la una de la madrugada.
+ */
+export function finEfectivo(w: Pick<AvailWindow, "start" | "end">): string {
+  return w.end <= w.start ? "24:00" : w.end;
+}
+
 // Is this instant an open booking time for the maison? A maison with no
 // configured availability is unconstrained (keeps old free-time booking working).
 export function isOpenSlot(iso: string, availability: AvailWindow[], blocked: BlockedDate[]): boolean {
@@ -52,7 +62,7 @@ export function isOpenSlot(iso: string, availability: AvailWindow[], blocked: Bl
   // aceptaba justo los días que había cerrado.
   if (blocked?.some((b) => b.date === ymd)) return false;
   if (!availability || availability.length === 0) return true;
-  return availability.some((w) => w.day === dow && w.start <= hm && hm < w.end);
+  return availability.some((w) => w.day === dow && w.start <= hm && hm < finEfectivo(w));
 }
 
 /**
