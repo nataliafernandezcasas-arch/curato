@@ -76,7 +76,7 @@ export default function CreditEditor({ email, initialCredit }: { email: string; 
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <p className="font-serif text-sous-titre font-light text-champagne">€{current}</p>
+            <p className="font-serif text-sous-titre font-light text-champagne">{current} €</p>
             <button
               onClick={() => setEditing(true)}
               className="text-white/20 hover:text-champagne transition-colors"

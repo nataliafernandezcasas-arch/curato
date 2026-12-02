@@ -82,7 +82,7 @@ export default async function MaisonAdmin({ params }: { params: Promise<{ id: st
     { label: "Storytellers reçus", value: new Set(hechas.map((r) => r.creator_id)).size },
     { label: "No-shows", value: res.filter((r) => r.status === "no_show").length },
     { label: "Note moyenne reçue", value: notas.length ? `${(notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1)} ★` : "—" },
-    { label: "Crédits dépensés chez elle", value: `€${hechas.reduce((n, r) => n + ((r.credits_cost as number | null) ?? 0), 0)}` },
+    { label: "Crédits dépensés chez elle", value: `${hechas.reduce((n, r) => n + ((r.credits_cost as number | null) ?? 0), 0)} €` },
   ];
 
   return (
@@ -170,7 +170,7 @@ export default async function MaisonAdmin({ params }: { params: Promise<{ id: st
                     {r.rating_note ? <p className="mt-1 max-w-[52ch] font-serif text-legende text-white/60">« {r.rating_note as string} »</p> : null}
                   </div>
                   <div className="shrink-0 text-right">
-                    {(r.credits_cost as number) > 0 && <p className="font-serif text-sous-titre font-light text-champagne">€{r.credits_cost as number}</p>}
+                    {(r.credits_cost as number) > 0 && <p className="font-serif text-sous-titre font-light text-champagne">{r.credits_cost as number} €</p>}
                     <p className="mt-1 font-serif text-legende text-white/30">{fmtDate(r.slot_start as string)}</p>
                   </div>
                 </div>

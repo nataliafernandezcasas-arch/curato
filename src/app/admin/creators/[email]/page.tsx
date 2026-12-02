@@ -237,8 +237,8 @@ export default async function CreatorAdminProfile({ params }: { params: Promise<
             )}
             <div>
               <p className="font-serif text-capitale tracking-[0.3em] uppercase text-white/25 mb-1">Crédit disponible</p>
-              <p className="font-serif text-grande font-light text-champagne">€{remaining}</p>
-              <p className="font-serif text-capitale text-white/30 mt-0.5">de €{monthlyCredit} par mois</p>
+              <p className="font-serif text-grande font-light text-champagne">{remaining} €</p>
+              <p className="font-serif text-capitale text-white/30 mt-0.5">de {monthlyCredit} € par mois</p>
             </div>
           </div>
         </div>
@@ -248,7 +248,7 @@ export default async function CreatorAdminProfile({ params }: { params: Promise<
             <div className="h-full bg-champagne/50 transition-all duration-700" style={{ width: `${usedPercent}%` }} />
           </div>
         )}
-        <p className="font-serif text-capitale text-white/25 mb-2">€{usedCredit} dépensés ce mois</p>
+        <p className="font-serif text-capitale text-white/25 mb-2">{usedCredit} € dépensés ce mois</p>
 
         <div className="flex items-center gap-3 flex-wrap">
           <CreatorEditForm
@@ -274,7 +274,7 @@ export default async function CreatorAdminProfile({ params }: { params: Promise<
           { label: "Maisons visitées", value: casasVisitadas },
           { label: "Stories envoyées", value: storiesSubidas },
           { label: "Note moyenne donnée", value: media ? `${media} ★` : "—" },
-          { label: "Crédits dépensés", value: `€${usedCredit}` },
+          { label: "Crédits dépensés", value: `${usedCredit} €` },
         ].map((s) => (
           <div key={s.label} className="bg-white/5 px-6 py-5">
             <p className="font-serif text-capitale tracking-[0.3em] uppercase text-white/30 mb-2">{s.label}</p>
@@ -398,7 +398,7 @@ export default async function CreatorAdminProfile({ params }: { params: Promise<
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    {r.credits_cost > 0 && <p className="font-serif text-sous-titre font-light text-champagne">€{r.credits_cost}</p>}
+                    {r.credits_cost > 0 && <p className="font-serif text-sous-titre font-light text-champagne">{r.credits_cost} €</p>}
                     <p className="font-serif text-legende text-white/30 mt-1">{fmtDate(r.slot_start)}</p>
                   </div>
                 </div>

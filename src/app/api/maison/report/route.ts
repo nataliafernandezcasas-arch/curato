@@ -5,6 +5,7 @@ import { filtroDeUsuario } from "@/lib/identidad";
 import { filtroDeCasa } from "@/lib/casa";
 import { retratoDeCada } from "@/lib/creator-portrait";
 import { mesDe, mesesHasta, tasaDeInteraccion } from "@/lib/informe-casa";
+import { firmarInforme, leerInforme } from "@/lib/enlace-informe";
 
 const BUCKET = "content-proofs";
 // El compromiso de Curato con cada casa: cinco visitas garantizadas al mes.
@@ -23,21 +24,6 @@ const MINIMO_MENSUAL = 5;
  */
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
-
-    const admin = createAdminClient();
-    const { data: maison } = await admin
-      .from("comercios")
-      .select("id, name")
-      .or(await filtroDeCasa(admin, user))
-      .eq("stage", "activo")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!maison) return NextResponse.json({ error: "Accès réservé aux maisons." }, { status: 403 });
-
     // "2026-09", o el mes en curso.
     const mes = request.nextUrl.searchParams.get("month");
     const hoy = new Date();
@@ -45,8 +31,35 @@ export async function GET(request: NextRequest) {
       ? mes.split("-").map(Number)
       : [hoy.getFullYear(), hoy.getMonth() + 1];
     if (!anio || !numMes || numMes < 1 || numMes > 12) {
-      return NextResponse.json({ error: "Mois invalide." }, { status: 400 });
+      return errorJson("Mois invalide.", 400);
     }
+    const mesCanonico = `${anio}-${String(numMes).padStart(2, "0")}`;
+
+    // Dos formas de entrar: la sesión de la casa, o el enlace firmado del PDF
+    // (ver src/lib/enlace-informe.ts), que abre Safari sin sesión.
+    const admin = createAdminClient();
+    const token = request.nextUrl.searchParams.get("t");
+    let maison: { id: string; name: string } | null = null;
+    if (token) {
+      const id = leerInforme(token, mesCanonico);
+      if (!id) return errorJson("Lien expiré. Rouvrez le rapport dans votre espace Curato.", 401);
+      const { data } = await admin.from("comercios").select("id, name").eq("id", id).eq("stage", "activo").maybeSingle();
+      maison = data;
+    } else {
+      const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return errorJson("Non authentifié.", 401);
+      const { data } = await admin
+        .from("comercios")
+        .select("id, name")
+        .or(await filtroDeCasa(admin, user))
+        .eq("stage", "activo")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      maison = data;
+    }
+    if (!maison) return errorJson("Accès réservé aux maisons.", 403);
     const desde = new Date(Date.UTC(anio, numMes - 1, 1));
     const hasta = new Date(Date.UTC(anio, numMes, 1));
 
@@ -123,6 +136,7 @@ export async function GET(request: NextRequest) {
     );
 
     return NextResponse.json({
+      pdfToken: firmarInforme(maison.id, mesCanonico),
       maison: maison.name,
       month: meses[meses.length - 1],
       visits: filas.length,
@@ -154,6 +168,14 @@ export async function GET(request: NextRequest) {
     });
   } catch (err) {
     console.error("maison report error:", err);
-    return NextResponse.json({ error: "Erreur." }, { status: 500 });
+    return errorJson("Erreur.", 500);
   }
+}
+
+// Con charset: Safari, sin él, leía el JSON en latin-1 y escribía «authentifiÃ©».
+function errorJson(error: string, status: number) {
+  return new NextResponse(JSON.stringify({ error }), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
 }

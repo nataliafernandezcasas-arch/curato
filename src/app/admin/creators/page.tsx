@@ -98,7 +98,7 @@ export default async function AdminCreatorsPage() {
                     </div>
                     <div>
                       <p className="font-serif text-capitale tracking-[0.25em] uppercase text-white/55">Budget</p>
-                      <p className="font-serif text-corps text-champagne">€{c.monthly_credit_cop ?? 0}</p>
+                      <p className="font-serif text-corps text-champagne">{c.monthly_credit_cop ?? 0} €</p>
                     </div>
                     <div>
                       <p className="font-serif text-capitale tracking-[0.25em] uppercase text-white/55">Instagram</p>

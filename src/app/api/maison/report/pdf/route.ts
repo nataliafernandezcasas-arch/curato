@@ -95,6 +95,8 @@ export async function GET(request: NextRequest) {
 
   const url = new URL("/api/maison/report", request.url);
   if (mes) url.searchParams.set("month", mes);
+  const token = request.nextUrl.searchParams.get("t");
+  if (token) url.searchParams.set("t", token);
   const respuesta = await informeJson(new NextRequest(url, { headers: request.headers }));
   if (!respuesta.ok) return respuesta;
   const d = (await respuesta.json()) as Informe;
