@@ -10,7 +10,7 @@ import { Section } from "@/components/member/section";
 import { PullToRefresh } from "@/components/member/pull-to-refresh";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { translations, type Lang } from "@/lib/i18n/translations";
-import { CALENDARIO, STATUS_KEY, STATUS_TONE, VISITA, groupOf, type Credito, type Visit } from "./visita";
+import { CALENDARIO, STATUS_TONE, VISITA, groupOf, statusKeyOf, type Credito, type Visit } from "./visita";
 
 // Lo que toca hacer con cada visita, en una línea bajo su estado.
 const PENDIENTE: Record<Lang, { fotos: string; cifras: string; confirmar: string }> = {
@@ -25,7 +25,7 @@ const PENDIENTE: Record<Lang, { fotos: string; cifras: string; confirmar: string
  * antes cada visita era una burbuja con todo dentro).
  */
 function ResumenVisita({ visit, t, lang }: { visit: Visit; t: Record<string, string>; lang: Lang }) {
-  const statusKey = STATUS_KEY[visit.status] ?? "pending";
+  const statusKey = statusKeyOf(visit);
   const foto = visit.photos[0] ?? visit.casa?.photos?.[0] ?? null;
   const cuando = new Date(visit.slotStart);
   const fecha = cuando.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });

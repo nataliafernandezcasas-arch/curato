@@ -61,6 +61,30 @@ export function estanciaImposible(
   return null;
 }
 
+/** Una estancia ya pedida o confirmada: el día de llegada y sus noches. */
+export type EstanciaOcupada = { ymd: string; nights: number };
+
+/** Las noches que ocupan las estancias ya pedidas, como fechas "YYYY-MM-DD". */
+export function nochesOcupadas(estancias: EstanciaOcupada[]): Set<string> {
+  const out = new Set<string>();
+  for (const e of estancias) {
+    const n = Math.max(1, Number(e.nights) || 1);
+    for (let i = 0; i < n; i++) out.add(sumarDias(e.ymd, i));
+  }
+  return out;
+}
+
+/**
+ * ¿Pisa esta estancia alguna noche ya pedida? Antes solo se comparaba el día
+ * de llegada exacto: dos estancias del 10 al 13 y del 11 al 12 pasaban las dos,
+ * y en la pantalla una llegada ya pedida salía libre hasta el último paso.
+ */
+export function estanciaSeSolapa(llegadaYmd: string, noches: number, ocupadas: Set<string>): boolean {
+  const n = Math.max(1, Number(noches) || 1);
+  for (let i = 0; i < n; i++) if (ocupadas.has(sumarDias(llegadaYmd, i))) return true;
+  return false;
+}
+
 /** La estancia de un hotel a partir del instante de llegada que se guarda. */
 export function estanciaImposibleDesde(slotStart: string, noches: number, agenda: Agenda, cerradas: BlockedDate[]) {
   return estanciaImposible(parisParts(slotStart).ymd, noches, agenda, cerradas);

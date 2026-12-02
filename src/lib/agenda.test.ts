@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agendaDe, estanciaImposible, sumarDias, HOTEL } from "./agenda";
+import { agendaDe, estanciaImposible, estanciaSeSolapa, nochesOcupadas, sumarDias, HOTEL } from "./agenda";
 
 describe("el tipo de agenda", () => {
   it("sin guardar nada, un hotel va por fechas y el resto por horas", () => {
@@ -43,5 +43,26 @@ describe("una estancia de hotel", () => {
   it("sumar días cruza meses y el cambio de hora sin desfasarse", () => {
     expect(sumarDias("2026-10-31", 1)).toBe("2026-11-01");
     expect(sumarDias("2026-10-24", 2)).toBe("2026-10-26");
+  });
+});
+
+describe("estancias que se pisan", () => {
+  const ocupadas = nochesOcupadas([{ ymd: "2026-12-10", nights: 3 }]); // noches del 10, 11 y 12
+
+  it("las noches de una estancia pedida quedan ocupadas", () => {
+    expect([...ocupadas]).toEqual(["2026-12-10", "2026-12-11", "2026-12-12"]);
+  });
+
+  it("una llegada dentro de otra estancia se pisa", () => {
+    expect(estanciaSeSolapa("2026-12-11", 1, ocupadas)).toBe(true);
+  });
+
+  it("una estancia que acaba el día que empieza otra, también", () => {
+    expect(estanciaSeSolapa("2026-12-08", 3, ocupadas)).toBe(true);
+  });
+
+  it("llegar el día que la otra se va no pisa nada", () => {
+    expect(estanciaSeSolapa("2026-12-13", 2, ocupadas)).toBe(false);
+    expect(estanciaSeSolapa("2026-12-08", 2, ocupadas)).toBe(false);
   });
 });
