@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType, SVGProps } from "react";
-import { Calendar, CreditCard, Home, MailIn, Shop, StatsUpSquare, User, Group, Book } from "iconoir-react";
+import { Calendar, CreditCard, Home, MailIn, Shop, StatsUpSquare, User, Group, Book, ScanQrCode } from "iconoir-react";
 import {
   ArrowLeft as IArrowLeft,
   ArrowRight as IArrowRight,
@@ -56,6 +56,7 @@ export const ICONOS_NAV = {
   visiteurs: StatsUpSquare,
   maison: Shop,
   calendrier: Calendar,
+  scanner: ScanQrCode,
   storytellers: Group,
   carnet: Book,
   factures: CreditCard,

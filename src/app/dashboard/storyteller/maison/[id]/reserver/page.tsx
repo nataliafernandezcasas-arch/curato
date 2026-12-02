@@ -443,6 +443,15 @@ function Reserver({ id }: { id: string }) {
     // La hora elegida se borra al cambiar de día: una hora de otro día no vale.
     setFranja("");
     setAviso(null);
+    // Las franjas salen debajo del calendario, y en un portátil o un móvil
+    // quedaban tapadas por la barra de enviar: parecía que el clic no hacía
+    // nada. Se lleva la vista hasta ellas.
+    if (d) {
+      requestAnimationFrame(() => {
+        const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document.getElementById("franjas-del-dia")?.scrollIntoView({ behavior: quieto ? "auto" : "smooth", block: "start" });
+      });
+    }
   }
 
   async function enviar() {
@@ -617,6 +626,7 @@ function Reserver({ id }: { id: string }) {
                 desplazamiento propio, y una barra de scroll dentro de otra en
                 un móvil es una trampa. */}
             {dia && conAgenda && (
+              <div id="franjas-del-dia" className="scroll-mt-24">
               <Section title={nombreDia(dia, lang)} hint={t.slots(libres)}>
                 {libres === 0 ? (
                   <div>
@@ -671,11 +681,13 @@ function Reserver({ id }: { id: string }) {
                   </div>
                 )}
               </Section>
+              </div>
             )}
 
             {/* Una casa sin horario configurado: cualquier hora, la que
                 escribe la persona. */}
             {dia && !esHotel && disp && !conAgenda && (
+              <div id="franjas-del-dia" className="scroll-mt-24">
               <Section title={t.time}>
                 <input
                   type="time"
@@ -685,6 +697,7 @@ function Reserver({ id }: { id: string }) {
                   className="w-full min-w-0 border-0 border-b border-transparent bg-transparent py-bloque text-champ font-light text-text-primary outline-none transition-colors duration-200 ease-curato focus:border-accent"
                 />
               </Section>
+              </div>
             )}
 
             <Section>

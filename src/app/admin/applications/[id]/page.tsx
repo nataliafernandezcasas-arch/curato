@@ -220,7 +220,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
                 </p>
               )}
               <p className="font-serif text-legende text-white/25">
-                €{(creator.monthly_credit_cop ?? 0) - (creator.credit_used_cop ?? 0)} disponibles · €{creator.credit_used_cop ?? 0} usado
+                {(creator.monthly_credit_cop ?? 0) - (creator.credit_used_cop ?? 0)} € disponibles · {creator.credit_used_cop ?? 0} € usado
               </p>
             </div>
           </div>

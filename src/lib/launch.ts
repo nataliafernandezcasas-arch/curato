@@ -31,6 +31,22 @@ export function isBeforeLaunch(): boolean {
  */
 export function canBypassLaunchGate(): boolean {
   if (typeof window === "undefined") return false;
-  if (new URLSearchParams(window.location.search).has("preview")) return true;
+  // El ?preview=1 se recuerda mientras dure la pestaña: antes se perdía al
+  // abrir una casa o al pulsar reservar, y no había forma de probar el
+  // recorrido entero en la web.
+  const CLAVE = "curato-preview";
+  if (new URLSearchParams(window.location.search).has("preview")) {
+    try {
+      window.sessionStorage.setItem(CLAVE, "1");
+    } catch {
+      /* navegación privada sin almacenamiento: vale para esta página */
+    }
+    return true;
+  }
+  try {
+    if (window.sessionStorage.getItem(CLAVE) === "1") return true;
+  } catch {
+    /* sin almacenamiento, sin recuerdo */
+  }
   return Boolean(getNativePlatform());
 }

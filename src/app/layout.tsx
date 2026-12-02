@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Cormorant_Garamond } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
+import ValidacionEnIdioma from "@/lib/i18n/validacion";
 import NativeShell from "./native-shell";
 import TemaSync from "./tema-sync";
 import { SCRIPT_TEMA } from "@/lib/tema";
@@ -87,7 +88,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             caja normal el recorte es de verdad. «clip» y no «hidden», para que
             las barras sticky sigan pegándose; las fixed no se ven afectadas. */}
         <div className="min-h-full overflow-x-clip">
-          <LanguageProvider>{children}</LanguageProvider>
+          <LanguageProvider>
+            <ValidacionEnIdioma />
+            {children}
+          </LanguageProvider>
         </div>
       </body>
     </html>

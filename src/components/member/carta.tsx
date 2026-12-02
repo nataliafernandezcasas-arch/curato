@@ -15,24 +15,27 @@ import { Laminas } from "@/components/member/laminas";
  * pdf.js, porque dentro del WebView de iOS un PDF incrustado solo enseña la
  * primera página y no se puede desplazar.
  */
-const TEXTOS: Record<Lang, { open: string; loading: string; failed: string; doc: (n: number) => string }> = {
+const TEXTOS: Record<Lang, { open: string; loading: string; failed: string; doc: (n: number) => string; unico: string }> = {
   fr: {
     open: "Ouvrir",
     loading: "Chargement…",
     failed: "Ce document ne s'est pas chargé. Réessayez dans un instant.",
     doc: (n) => `Document ${n}`,
+    unico: "La carte",
   },
   en: {
     open: "Open",
     loading: "Loading…",
     failed: "This document didn't load. Try again in a moment.",
     doc: (n) => `Document ${n}`,
+    unico: "The menu",
   },
   es: {
     open: "Abrir",
     loading: "Cargando…",
     failed: "Este documento no se cargó. Vuelve a intentarlo en un momento.",
     doc: (n) => `Documento ${n}`,
+    unico: "La carta",
   },
 };
 
@@ -174,7 +177,7 @@ export function Carta({
                 )}
               </div>
               <div className="flex items-center justify-between px-bloque py-bloque">
-                <span className="text-legende text-text-primary">{t.doc(i + 1)}</span>
+                <span className="text-legende text-text-primary">{urls.length === 1 ? t.unico : t.doc(i + 1)}</span>
                 <span className="text-capitale uppercase tracking-capitale text-accent">{t.open}</span>
               </div>
             </button>

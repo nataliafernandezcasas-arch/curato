@@ -14,7 +14,9 @@ const SPACES: { role: Role; href: string; label: string }[] = [
   { role: "recruiter", href: "/dashboard/recruiter", label: "Recruiter" },
 ];
 
-const ESPACIOS: Record<Lang, string> = { fr: "Espaces", en: "Spaces", es: "Espacios" };
+// "Espaces · Recruiter" se leía como un solo rótulo y no decía que era un
+// enlace para cambiar de espacio. Ahora lo dice.
+const ESPACIOS: Record<Lang, string> = { fr: "Passer à", en: "Switch to", es: "Cambiar a" };
 
 // Cross-links to the other Curato spaces this account holds. Renders nothing if
 // the person has only the current role (the common case).
@@ -36,14 +38,16 @@ export default function RoleSwitch({ current }: { current: Role }) {
   return (
     <div className="inline-flex items-center gap-3">
       <span className="font-serif text-capitale tracking-[0.25em] uppercase text-text-muted">{ESPACIOS[lang]}</span>
-      {others.map((s) => (
+      {others.map((s, i) => (
+        <span key={s.role} className="inline-flex items-center gap-3">
+        {i > 0 && <span aria-hidden className="text-text-muted">·</span>}
         <Link
-          key={s.role}
           href={s.href}
           className="font-serif text-capitale tracking-[0.15em] uppercase text-accent hover:text-text-primary transition-colors"
         >
-          {s.label}
+          {s.label} →
         </Link>
+        </span>
       ))}
     </div>
   );
