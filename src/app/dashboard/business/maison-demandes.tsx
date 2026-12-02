@@ -8,9 +8,9 @@ import { Section } from "@/components/member/section";
 import { Rise } from "@/components/member/motion";
 import { Button, ButtonLink } from "@/components/member/button";
 import { StateMark } from "@/components/member/state-mark";
-import { DossierPane, fotosDe } from "./storyteller-dossier";
-import { CalendarioDemandes } from "./calendario-demandes";
-import { capitalizar, claveDia, compacto, dia, diaSemana, enLetra, haceCuanto, hora, nombrePila } from "./demandes-format";
+import { Check, X, CaretLeft, CaretRight } from "@/components/member/iconos";
+import { PerfilDemanda } from "./perfil-demanda";
+import { capitalizar, claveDia, dia, diaSemana, enLetra, haceCuanto, hora, nombrePila } from "./demandes-format";
 
 type Demanda = {
   id: string;
@@ -75,7 +75,10 @@ const TEXTOS = {
     expiredTitle: "Expirées",
     expired: (jour: string) =>
       `Le ${jour.toLowerCase()} est passé sans réponse. La demande s'est fermée toute seule. Elle ne compte pas comme un refus.`,
-    accept: "Accepter la visite",
+    of: (i: number, n: number) => `${i} sur ${n}`,
+    prevProfile: "Profil précédent",
+    nextProfile: "Profil suivant",
+    accept: "Accepter",
     decline: "Refuser",
     working: "Un instant…",
     // La consecuencia se lee antes de pulsar, no en un diálogo después.
@@ -125,7 +128,10 @@ const TEXTOS = {
       n === 2 ? "You can accept both, or either one." : "You can accept one, several or all of them.",
     expiredTitle: "Expired",
     expired: (jour: string) => `${jour} passed without an answer. The request closed on its own. It doesn't count as a decline.`,
-    accept: "Accept the visit",
+    of: (i: number, n: number) => `${i} of ${n}`,
+    prevProfile: "Previous profile",
+    nextProfile: "Next profile",
+    accept: "Accept",
     decline: "Decline",
     working: "One moment…",
     consequence: "A decline counts as a visit offered: {done} of {min} this month.",
@@ -174,7 +180,10 @@ const TEXTOS = {
     expiredTitle: "Caducadas",
     expired: (jour: string) =>
       `El ${jour.toLowerCase()} pasó sin respuesta. La solicitud se cerró sola. No cuenta como rechazo.`,
-    accept: "Aceptar la visita",
+    of: (i: number, n: number) => `${i} de ${n}`,
+    prevProfile: "Perfil anterior",
+    nextProfile: "Perfil siguiente",
+    accept: "Aceptar",
     decline: "Rechazar",
     working: "Un momento…",
     consequence: "Un rechazo cuenta como visita ofrecida: {done} de {min} este mes.",
@@ -230,13 +239,12 @@ export default function MaisonDemandes() {
   const [datos, setDatos] = useState<Datos | null>(null);
   const [cargando, setCargando] = useState(true);
   const [fallo, setFallo] = useState(false);
-  const [abierta, setAbierta] = useState<string | null>(null);
+  // El perfil que se está mirando: uno a la vez, como en Hinge.
+  const [indice, setIndice] = useState(0);
   const [trabajando, setTrabajando] = useState(false);
   // La clave del aviso, no el texto, para que siga al idioma.
   const [errorAccion, setErrorAccion] = useState<"" | "expiredNow" | "actionError">("");
   const [resultado, setResultado] = useState<Resultado | null>(null);
-  // El día tocado en el calendario: la lista enseña solo ese día.
-  const [diaElegido, setDiaElegido] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     setFallo(false);
@@ -262,11 +270,6 @@ export default function MaisonDemandes() {
     cargar();
   }, [cargar]);
 
-  const cerrar = useCallback(() => {
-    setAbierta(null);
-    setErrorAccion("");
-  }, []);
-
   async function decidir(d: Demanda, action: "confirm" | "decline") {
     setTrabajando(true);
     setErrorAccion("");
@@ -283,9 +286,9 @@ export default function MaisonDemandes() {
         return;
       }
       setResultado({ tipo: action === "confirm" ? "acepta" : "rechaza", demanda: d });
-      setAbierta(null);
+      // La decidida sale de la lista: el mismo índice es ya la siguiente.
       await cargar();
-      window.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       setErrorAccion("actionError");
     } finally {
@@ -295,7 +298,6 @@ export default function MaisonDemandes() {
 
   const requests = datos?.requests ?? [];
   const pendientes = requests.filter((r) => !r.expired);
-  const abiertas = diaElegido ? pendientes.filter((r) => claveDia(r.slotStart) === diaElegido) : pendientes;
   const cerradas = requests.filter((r) => r.expired);
   const visits = datos?.visits ?? 0;
   const guaranteed = datos?.guaranteed ?? 5;
@@ -308,9 +310,16 @@ export default function MaisonDemandes() {
 
   // Cuántas personas piden cada día: si son varias, se dicen entre sí.
   const porDia = new Map<string, number>();
-  for (const r of abiertas) porDia.set(claveDia(r.slotStart), (porDia.get(claveDia(r.slotStart)) ?? 0) + 1);
+  for (const r of pendientes) porDia.set(claveDia(r.slotStart), (porDia.get(claveDia(r.slotStart)) ?? 0) + 1);
 
-  const demanda = requests.find((r) => r.id === abierta) ?? null;
+  const actual = pendientes.length ? Math.min(indice, pendientes.length - 1) : 0;
+  const demanda = pendientes[actual] ?? null;
+  const mismoDia = demanda ? (porDia.get(claveDia(demanda.slotStart)) ?? 1) : 1;
+  const mover = (paso: number) => {
+    setIndice((actual + paso + pendientes.length) % pendientes.length);
+    setErrorAccion("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const nombre = (r: Demanda) => r.dossier?.name || "";
 
   return (
@@ -344,18 +353,10 @@ export default function MaisonDemandes() {
         </StateMark>
       )}
 
-      {!cargando && !fallo && (
-        <CalendarioDemandes demandas={pendientes} lang={lang} elegido={diaElegido} onElegir={setDiaElegido} />
-      )}
-
       {cargando ? (
         <div aria-hidden className="space-y-fila">
-          {[0, 1].map((i) => (
-            <div
-              key={i}
-              className="h-[140px] animate-pulse rounded-[20px] bg-[rgba(245,239,228,0.05)] [animation-duration:1.6s]"
-            />
-          ))}
+          <div className="aspect-[4/5] w-full animate-pulse rounded-[20px] bg-[rgba(245,239,228,0.05)] [animation-duration:1.6s]" />
+          <div className="h-24 animate-pulse rounded-[20px] bg-[rgba(245,239,228,0.05)] [animation-duration:1.6s]" />
         </div>
       ) : fallo ? (
         <StateMark
@@ -365,7 +366,7 @@ export default function MaisonDemandes() {
         >
           {t.loadFail}
         </StateMark>
-      ) : pendientes.length === 0 ? (
+      ) : !demanda ? (
         <Section>
           <p className="text-sous-titre text-text-primary">{t.emptyTitle}</p>
           <p className="mt-etiqueta max-w-[46ch] text-corps text-text-secondary">
@@ -381,92 +382,91 @@ export default function MaisonDemandes() {
             </ButtonLink>
           </div>
         </Section>
-      ) : abiertas.length === 0 ? null : (
-        <div className="mb-seccion space-y-fila">
-          {abiertas.map((r, i) => {
-            const clave = claveDia(r.slotStart);
-            const cuantos = porDia.get(clave) ?? 1;
-            const primeraDelDia = abiertas.findIndex((x) => claveDia(x.slotStart) === clave) === i;
-            const d = r.dossier;
-            const cifras = d?.audience
-              ? [
-                  d.audience.followers != null && t.followers(compacto(d.audience.followers, lang)),
-                  d.audience.avgReach != null && t.reach(compacto(d.audience.avgReach, lang)),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : t.igOff;
-
-            return (
-              <Rise key={r.id} index={i}>
-                {/* Dos personas el mismo día se dicen entre sí, antes de las
-                    dos, y se aclara que no son excluyentes. */}
-                {cuantos > 1 && primeraDelDia && (
-                  <StateMark
-                    tono="plazo"
-                    capital={t.sameDay(cuantos, diaSemana(r.slotStart, lang))}
-                    className="mb-fila mt-bloque"
+      ) : (
+        // En escritorio, una columna de teléfono: una foto a todo el ancho de
+        // un portátil deja de ser un perfil y pasa a ser un cartel.
+        <div className="mb-seccion max-w-[460px]">
+          {/* Qué pide y cuándo, encima de la persona: es lo primero que mira
+              una casa llena. Con varias, el contador y las flechas. */}
+          <div className="mb-fila">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-fila">
+              <p className="text-capitale uppercase tracking-capitale text-copper-vif">
+                {demanda.nights
+                  ? `${t.arrival(dia(demanda.slotStart, lang, false))} · ${t.nights(demanda.nights)}`
+                  : `${dia(demanda.slotStart, lang, false)} · ${hora(demanda.slotStart, lang)} · ${t.people(demanda.partySize)}`}
+              </p>
+              {pendientes.length > 1 && (
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => mover(-1)}
+                    aria-label={t.prevProfile}
+                    className="flex h-11 w-9 items-center justify-center text-text-secondary transition-colors hover:text-accent"
                   >
-                    {t.sameDayText(cuantos)}
-                  </StateMark>
-                )}
+                    <CaretLeft size={18} />
+                  </button>
+                  <span className="text-legende tabular-nums text-text-secondary">{t.of(actual + 1, pendientes.length)}</span>
+                  <button
+                    type="button"
+                    onClick={() => mover(1)}
+                    aria-label={t.nextProfile}
+                    className="flex h-11 w-9 items-center justify-center text-text-secondary transition-colors hover:text-accent"
+                  >
+                    <CaretRight size={18} />
+                  </button>
+                </div>
+              )}
+            </div>
+            <p className="mt-etiqueta text-legende text-text-secondary">
+              {capitalizar(t.requested(haceCuanto(demanda.createdAt, lang)))}
+              {mismoDia > 1 && ` · ${t.sameDay(mismoDia, diaSemana(demanda.slotStart, lang))}. ${t.sameDayText(mismoDia)}`}
+            </p>
+          </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAbierta(r.id);
-                    setErrorAccion("");
-                  }}
-                  className="block w-full overflow-hidden rounded-[20px] bg-[rgba(245,239,228,0.05)] text-left shadow-[inset_0_1px_0_rgba(245,239,228,0.10)]"
-                >
-                  <div className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-fila px-[18px] pb-[14px] pt-fila">
-                    {d?.portrait ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={d.portrait} alt="" className="aspect-[4/5] w-24 rounded-[14px] object-cover" />
-                    ) : (
-                      <span className="flex aspect-[4/5] w-24 items-center justify-center rounded-[14px] bg-surface-raised text-sous-titre text-accent">
-                        {nombrePila(nombre(r)).slice(0, 1).toUpperCase() || "·"}
-                      </span>
-                    )}
-                    <div className="flex min-w-0 flex-col gap-[7px]">
-                      {/* La fecha va en copper solo en la más próxima: con tres
-                          avisos en copper el color deja de significar nada. */}
-                      <span
-                        className={`text-capitale uppercase tracking-capitale ${i === 0 ? "text-copper-vif" : "text-text-secondary"}`}
-                      >
-                        {dia(r.slotStart, lang, false)} · {r.nights ? t.nights(r.nights) : hora(r.slotStart, lang)}
-                      </span>
-                      <span className="break-words font-titulo text-sous-titre text-text-primary">{nombre(r)}</span>
-                      {cifras && <span className="text-legende text-text-secondary">{cifras}</span>}
-                      <span className="text-legende text-sauge-vif">
-                        {d && d.club.visits > 0
-                          ? t.club(d.club.visits, d.club.avgReach != null ? compacto(d.club.avgReach, lang) : null)
-                          : t.firstVisit}
-                      </span>
-                    </div>
-                  </div>
+          <Rise key={demanda.id}>
+            <PerfilDemanda dossier={demanda.dossier} note={demanda.note} lang={lang} />
+          </Rise>
 
-                  {/* La primera trae además cuatro fotos suyas: en una lista corta
-                      cabe enseñar por qué merece que se abra. */}
-                  {i === 0 && d && fotosDe(d).length > 0 && (
-                    <div className="grid grid-cols-4 gap-1.5 px-[18px] pb-fila">
-                      {fotosDe(d).slice(0, 4).map((url, j) => (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          key={j}
-                          src={url}
-                          alt=""
-                          draggable={false}
-                          onContextMenu={(e) => e.preventDefault()}
-                          className="aspect-square w-full select-none rounded-lg object-cover [-webkit-touch-callout:none]"
-                        />
-                      ))}
-                    </div>
-                  )}
-                </button>
-              </Rise>
-            );
-          })}
+          {/* La consecuencia se lee antes de pulsar, y no hay diálogo después:
+              quien pulsa, decide. */}
+          <p className={`mt-fila max-w-[46ch] text-legende ${faltan === 1 ? "text-copper-vif" : "text-text-secondary"}`}>
+            {aviso}
+          </p>
+
+          {/* Los dos botones flotan sobre el perfil, como en Hinge: la cruz a la
+              izquierda, el sí a la derecha y más grande. En el móvil van por
+              encima de la barra de destinos. */}
+          <div className="pointer-events-none sticky bottom-[calc(76px+env(safe-area-inset-bottom,0px))] z-30 mt-fila sm:bottom-6">
+            {errorAccion && (
+              <p className="pointer-events-auto mb-bloque rounded-[14px] border-l-2 border-burgundy-vif bg-surface/90 px-fila py-bloque text-legende text-text-primary backdrop-blur">
+                {t[errorAccion]}
+              </p>
+            )}
+            <div className="flex items-center justify-between px-2">
+              <button
+                type="button"
+                onClick={() => decidir(demanda, "decline")}
+                disabled={trabajando}
+                aria-label={t.decline}
+                className="pointer-events-auto disabled:opacity-45"
+              >
+                <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[rgba(245,239,228,0.25)] bg-surface/90 text-text-primary shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur transition-transform duration-150 active:scale-[0.92]">
+                  <X size={26} />
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => decidir(demanda, "confirm")}
+                disabled={trabajando}
+                aria-label={t.accept}
+                className="pointer-events-auto disabled:opacity-45"
+              >
+                <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-accent text-charcoal-deep shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-[0.92]">
+                  {trabajando ? <span className="text-legende">…</span> : <Check size={32} />}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -485,58 +485,6 @@ export default function MaisonDemandes() {
         </Section>
       )}
 
-      {demanda && (
-        <DossierPane
-          dossier={demanda.dossier}
-          lang={lang}
-          onClose={cerrar}
-          note={demanda.note}
-          header={
-            <div>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-fila">
-                <span className="text-sous-titre text-text-primary">
-                  {demanda.nights
-                    ? t.arrival(dia(demanda.slotStart, lang, true))
-                    : `${dia(demanda.slotStart, lang, true)} · ${hora(demanda.slotStart, lang)}`}
-                </span>
-                <span className="whitespace-nowrap text-legende text-text-secondary">
-                  {demanda.nights ? t.nights(demanda.nights) : t.people(demanda.partySize)}
-                </span>
-              </div>
-              <p className="mt-etiqueta text-legende text-text-secondary">
-                {capitalizar(t.requested(haceCuanto(demanda.createdAt, lang)))}
-              </p>
-            </div>
-          }
-          footer={
-            demanda.expired ? (
-              <p className="max-w-[46ch] text-legende text-text-primary">{t.expired(dia(demanda.slotStart, lang, false))}</p>
-            ) : (
-              <div className="flex flex-col gap-fila">
-                <p className={`max-w-[36ch] text-legende ${faltan === 1 ? "text-copper-vif" : "text-text-primary"}`}>
-                  {aviso}
-                </p>
-                {errorAccion && (
-                  <p className="border-l-2 border-burgundy-vif pl-fila text-legende text-text-primary">{t[errorAccion]}</p>
-                )}
-                <Button full onClick={() => decidir(demanda, "confirm")} disabled={trabajando}>
-                  {trabajando ? t.working : t.accept}
-                </Button>
-                {/* Dos rangos, no dos botones: dos botones iguales convierten un
-                    sí en una moneda al aire. */}
-                <button
-                  type="button"
-                  onClick={() => decidir(demanda, "decline")}
-                  disabled={trabajando}
-                  className="flex min-h-11 items-center justify-center text-capitale uppercase tracking-capitale text-text-secondary transition-colors duration-200 ease-curato hover:text-copper-vif disabled:pointer-events-none disabled:opacity-45"
-                >
-                  {t.decline}
-                </button>
-              </div>
-            )
-          }
-        />
-      )}
     </div>
   );
 }
