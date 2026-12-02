@@ -29,6 +29,7 @@ type Storyteller = {
 };
 type Informe = {
   month: string;
+  pdfToken?: string;
   visits: number;
   guaranteed: number;
   belowMinimum: boolean;
@@ -292,9 +293,10 @@ export default function MaisonReport() {
           ))}
 
         {/* El informe en PDF, para reenviarlo. Un enlace de verdad: en la app
-            abre la vista del PDF de iOS, con su botón de compartir. */}
+            abre Safari con la vista del PDF y su botón de compartir. Lleva la
+            firma del informe porque Safari no tiene la sesión de la app. */}
         <a
-          href={`/api/maison/report/pdf?month=${informe.month}&lang=${lang}`}
+          href={`/api/maison/report/pdf?month=${informe.month}&lang=${lang}${informe.pdfToken ? `&t=${encodeURIComponent(informe.pdfToken)}` : ""}`}
           target="_blank"
           rel="noopener"
           title={t.shareHint}
