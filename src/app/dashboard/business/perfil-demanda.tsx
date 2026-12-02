@@ -9,7 +9,11 @@ import { compacto, enLetra, nombrePila, porcentaje } from "./demandes-format";
 
 const TEXTOS = {
   fr: {
-    prompt: "Sa façon de voir",
+    bio: "Sa biographie",
+    style: "Sa façon de photographier",
+    declared: "Abonnés déclarés",
+    stats: "Ses statistiques Instagram",
+    statsNote: "Captures envoyées avec sa candidature : audience, villes, portée des stories.",
     quote: (s: string) => `« ${s} »`,
     numbers: "En chiffres",
     followers: "Abonnés",
@@ -27,7 +31,11 @@ const TEXTOS = {
     failed: "Ce profil ne s'est pas chargé. Vous pouvez quand même répondre.",
   },
   en: {
-    prompt: "How they see",
+    bio: "Their bio",
+    style: "How they photograph",
+    declared: "Declared followers",
+    stats: "Their Instagram statistics",
+    statsNote: "Screenshots sent with their application: audience, cities, story reach.",
     quote: (s: string) => `“${s}”`,
     numbers: "In figures",
     followers: "Followers",
@@ -45,7 +53,11 @@ const TEXTOS = {
     failed: "This profile didn't load. You can still answer.",
   },
   es: {
-    prompt: "Su manera de mirar",
+    bio: "Su biografía",
+    style: "Su manera de fotografiar",
+    declared: "Seguidores declarados",
+    stats: "Sus estadísticas de Instagram",
+    statsNote: "Capturas enviadas con su candidatura: audiencia, ciudades, alcance de las stories.",
     quote: (s: string) => `«${s}»`,
     numbers: "En cifras",
     followers: "Seguidores",
@@ -119,8 +131,11 @@ export function PerfilDemanda({
   const p = nombrePila(d.name);
   // El retrato va arriba; sin retrato, la primera de sus fotos hace de portada.
   const portada = d.portrait ?? d.portfolio[0] ?? null;
-  const fotos = d.portfolio.filter((u) => u !== portada);
-  const todas = portada ? [portada, ...fotos] : fotos;
+  // Sus otros retratos van con el resto de fotos, después de las de su estilo.
+  const fotos = [...d.portfolio, ...d.morePortraits].filter((u) => u !== portada);
+  const todas = [...(portada ? [portada] : []), ...fotos, ...d.stats];
+  const enVisorStats = (j: number) => (portada ? 1 : 0) + fotos.length + j;
+  const estilo = d.styleText && d.styleText !== d.bio ? d.styleText : null;
   const posts = d.recentPosts.filter((x) => x.thumbnail);
 
   const cifras = d.audience
@@ -156,14 +171,37 @@ export function PerfilDemanda({
             {d.categories.map((s) => subjectLabel(s, lang)).join(", ")}
           </p>
         )}
+        {(d.cities.length > 0 || d.website) && (
+          <p className="mt-etiqueta text-legende text-text-secondary">
+            {d.cities.join(" · ")}
+            {d.cities.length > 0 && d.website && " · "}
+            {d.website && (
+              <a
+                href={/^https?:\/\//.test(d.website) ? d.website : `https://${d.website}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent transition-colors duration-200 ease-curato hover:text-text-primary"
+              >
+                {d.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+              </a>
+            )}
+          </p>
+        )}
       </div>
 
       {portada && <Foto url={portada} onOpen={() => setVisor(0)} />}
 
-      {d.phrase && (
+      {d.bio && (
         <div className={tarjeta}>
-          <p className={etiqueta}>{t.prompt}</p>
-          <p className="mt-bloque text-champ italic text-text-primary">{t.quote(d.phrase)}</p>
+          <p className={etiqueta}>{t.bio}</p>
+          <p className="mt-bloque whitespace-pre-line text-corps text-text-primary">{d.bio}</p>
+        </div>
+      )}
+
+      {estilo && (
+        <div className={tarjeta}>
+          <p className={etiqueta}>{t.style}</p>
+          <p className="mt-bloque text-champ italic text-text-primary">{t.quote(estilo)}</p>
         </div>
       )}
 
@@ -180,6 +218,11 @@ export function PerfilDemanda({
               </div>
             ))}
           </div>
+        ) : d.declaredFollowers != null ? (
+          <div className="mt-bloque">
+            <p className="text-sous-titre tabular-nums text-text-primary">{compacto(d.declaredFollowers, lang)}</p>
+            <p className="mt-etiqueta text-legende text-text-secondary">{t.declared}</p>
+          </div>
         ) : (
           <p className="mt-bloque text-corps text-text-secondary">{t.noIg}</p>
         )}
@@ -189,6 +232,26 @@ export function PerfilDemanda({
             : t.first(p)}
         </p>
       </div>
+
+      {d.stats.length > 0 && (
+        <div className={tarjeta}>
+          <p className={etiqueta}>{t.stats}</p>
+          <div className="mt-bloque grid grid-cols-3 gap-1.5">
+            {d.stats.map((url, j) => (
+              <button
+                key={url}
+                type="button"
+                onClick={() => setVisor(enVisorStats(j))}
+                className="block aspect-[9/16] overflow-hidden rounded-lg bg-surface-raised"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt="" draggable={false} onContextMenu={sinMenu} className={foto} />
+              </button>
+            ))}
+          </div>
+          <p className="mt-bloque text-legende text-text-secondary">{t.statsNote}</p>
+        </div>
+      )}
 
       {fotos[1] && <Foto url={fotos[1]} onOpen={() => setVisor(enVisor(1))} />}
 

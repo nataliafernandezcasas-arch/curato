@@ -4,6 +4,7 @@ import { firmarFotos, fotosElegidas, signPortraits } from "@/lib/creator-portrai
 import { SUBJECT_QUESTION } from "@/lib/photo-subjects";
 import { firmarRecientes, type PublicacionGuardada } from "@/lib/instagram-recientes";
 import { graphConfigurado } from "@/lib/instagram-graph";
+import { PORTFOLIO_BUCKET, PORTFOLIO_SIGNED_URL_SECONDS } from "@/lib/candidature-portfolio";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -43,6 +44,23 @@ export type Dossier = {
   /** null si no conectó Instagram: sin Phyllo no hay cifras que enseñar. */
   audience: { followers: number | null; avgReach: number | null; engagement: number | null } | null;
   recentPosts: { url: string | null; thumbnail: string | null }[];
+  /** Lo que escribió en su perfil, entero (own_bio). */
+  bio: string | null;
+  /** Cómo describe su manera de fotografiar, en su candidatura (photo_style). */
+  styleText: string | null;
+  /** Las ciudades donde está basado: las de su ficha, o las de su candidatura. */
+  cities: string[];
+  website: string | null;
+  /** Los seguidores que declaró (ficha del admin o candidatura), sin Instagram conectado. */
+  declaredFollowers: number | null;
+  /** Sus otros retratos, firmados, después del primero. */
+  morePortraits: string[];
+  /**
+   * Las capturas de sus estadísticas de Instagram que mandó con la candidatura
+   * (audiencia, ciudades, alcance de stories), firmadas por una hora. La casa
+   * las ve para decidir (Natalia, 2026-12-02): antes eran solo para el admin.
+   */
+  stats: string[];
 };
 
 // Phyllo es lento a veces. Una lista de demandas no puede esperar a la cuenta
@@ -121,7 +139,7 @@ export async function buildDossiers(admin: Admin, creatorIds: string[]): Promise
   if (ids.length === 0) return out;
 
   const COLUMNAS =
-    "id, full_name, handle, email, followers, followers_count, engagement_rate, instagram_connected, phyllo_account_id, portrait_urls, own_bio";
+    "id, full_name, handle, email, followers, followers_count, engagement_rate, instagram_connected, phyllo_account_id, portrait_urls, own_bio, cities";
   // style_paths llega con la migración 036: sin ella, el dossier sigue con las
   // fotos de la candidatura en vez de romperse.
   const conEstilo = await admin.from("creators").select(`${COLUMNAS}, style_paths`).in("id", ids);
@@ -136,12 +154,24 @@ export async function buildDossiers(admin: Admin, creatorIds: string[]): Promise
       .in("creator_id", ids),
     // Solo visitas terminadas, y solo la cifra: nada que diga en qué casa fue.
     admin.from("reservations").select("creator_id, reach_accounts").eq("status", "completed").in("creator_id", ids),
-    // La candidatura se enlaza por el correo: es lo único que comparten.
-    admin
-      .from("applications")
-      .select("email, portfolio_paths, photo_style, created_at")
-      .not("portfolio_paths", "is", null)
-      .order("created_at", { ascending: false }),
+    // La candidatura se enlaza por el correo: es lo único que comparten. Solo
+    // las de estas personas, y la más reciente primero.
+    (async () => {
+      const correos = [
+        ...new Set(rows.map((c) => ((c.email as string | null) || "").trim().toLowerCase()).filter(Boolean)),
+      ];
+      if (correos.length === 0) return { data: [] as Record<string, unknown>[] };
+      const base = "email, portfolio_paths, photo_style, website, followers, cities, created_at";
+      // stats_paths llega con la migración 058: sin ella, sin capturas.
+      const conStats = await admin
+        .from("applications")
+        .select(`${base}, stats_paths`)
+        .in("email", correos)
+        .order("created_at", { ascending: false });
+      if (!conStats.error) return { data: (conStats.data ?? []) as Record<string, unknown>[] };
+      const sin = await admin.from("applications").select(base).in("email", correos).order("created_at", { ascending: false });
+      return { data: (sin.data ?? []) as Record<string, unknown>[] };
+    })(),
     Promise.all(
       rows.map(async (c) => {
         if (!c.instagram_connected || !c.phyllo_account_id) return [c.id as string, null] as const;
@@ -184,12 +214,30 @@ export async function buildDossiers(admin: Admin, creatorIds: string[]): Promise
     clubById.set(v.creator_id, acc);
   }
 
-  // La candidatura más reciente de cada correo.
-  const appByEmail = new Map<string, { paths: string[]; style: string | null }>();
+  // De cada correo, el dato más reciente que haya de cada cosa: alguien puede
+  // haber candidatado dos veces, una con fotos y otra sin ellas.
+  type App = {
+    paths: string[];
+    style: string | null;
+    website: string | null;
+    followers: number | null;
+    cities: string[];
+    stats: string[];
+  };
+  const appByEmail = new Map<string, App>();
   for (const a of applications.data ?? []) {
-    const key = (a.email || "").trim().toLowerCase();
-    if (!key || appByEmail.has(key)) continue;
-    appByEmail.set(key, { paths: (a.portfolio_paths as string[] | null) ?? [], style: a.photo_style ?? null });
+    const key = ((a.email as string | null) || "").trim().toLowerCase();
+    if (!key) continue;
+    const prev = appByEmail.get(key) ?? { paths: [], style: null, website: null, followers: null, cities: [], stats: [] };
+    const lista = (v: unknown) => (Array.isArray(v) ? (v as string[]).filter((x) => typeof x === "string" && x) : []);
+    appByEmail.set(key, {
+      paths: prev.paths.length ? prev.paths : lista(a.portfolio_paths),
+      style: prev.style ?? ((a.photo_style as string | null)?.trim() || null),
+      website: prev.website ?? ((a.website as string | null)?.trim() || null),
+      followers: prev.followers ?? ((a.followers as number | null) ?? null),
+      cities: prev.cities.length ? prev.cities : lista(a.cities),
+      stats: prev.stats.length ? prev.stats : lista(a.stats_paths),
+    });
   }
 
   const phylloById = new Map(phyllo);
@@ -209,7 +257,16 @@ export async function buildDossiers(admin: Admin, creatorIds: string[]): Promise
       const ownBio = ((c.own_bio as string | null) ?? "").trim();
       // El retrato propio (16b) vive en un bucket privado: se firma cada vez
       // que se enseña. Si falla, la casa ve la foto de Instagram.
-      const [retrato] = portraits[0] ? await signPortraits(admin, [portraits[0]]) : [null];
+      const [[retrato, ...otrosRetratos], stats] = await Promise.all([
+        portraits.length ? signPortraits(admin, portraits.slice(0, 4)) : Promise.resolve([null]),
+        app?.stats.length
+          ? admin.storage
+              .from(PORTFOLIO_BUCKET)
+              .createSignedUrls(app.stats, PORTFOLIO_SIGNED_URL_SECONDS)
+              .then((r) => (r.data ?? []).map((x) => x.signedUrl).filter((u): u is string => Boolean(u)))
+          : Promise.resolve([] as string[]),
+      ]);
+      const ciudadesFicha = Array.isArray(c.cities) ? (c.cities as string[]) : [];
       // Las guardadas primero: no caducan y no dependen de que Phyllo llegue a tiempo.
       const propias = guardadas.get(id)?.posts ?? [];
       const recientes = propias.length ? await firmarRecientes(admin, propias) : (x?.recentPosts ?? []);
@@ -240,6 +297,13 @@ export async function buildDossiers(admin: Admin, creatorIds: string[]): Promise
             }
           : null,
         recentPosts: recientes,
+        bio: ownBio || null,
+        styleText: app?.style ?? null,
+        cities: ciudadesFicha.length ? ciudadesFicha : (app?.cities ?? []),
+        website: app?.website ?? null,
+        declaredFollowers: (c.followers as number | null) ?? app?.followers ?? null,
+        morePortraits: otrosRetratos.filter((u): u is string => Boolean(u)),
+        stats,
       });
     })
   );
