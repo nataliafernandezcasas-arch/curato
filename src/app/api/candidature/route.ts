@@ -8,6 +8,9 @@ import {
   PORTFOLIO_MIN,
   PORTFOLIO_MAX,
   PORTFOLIO_MAX_BYTES,
+  STATS_MIN,
+  STATS_MAX,
+  FOLLOWERS_MIN,
   isAllowedImage,
 } from "@/lib/candidature-portfolio";
 
@@ -119,7 +122,11 @@ function confirmationEmail(name: string, typeLabel: string) {
 </html>`;
 }
 
-function notificationEmail(name: string, typeLabel: string, email: string, instagram?: string, website?: string, message?: string, photoStyle?: string, photoCount?: number, applicationId?: string) {
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+function notificationEmail(name: string, typeLabel: string, email: string, instagram?: string, website?: string, message?: string, photoStyle?: string, photoCount?: number, applicationId?: string, heardFrom?: string, statsCount?: number) {
   const rows = [
     { label: "Type", value: typeLabel },
     { label: "Email", value: `<a href="mailto:${email}" style="color:#CBB78F;text-decoration:none;">${email}</a>` },
@@ -127,6 +134,13 @@ function notificationEmail(name: string, typeLabel: string, email: string, insta
     ...(website ? [{ label: "Site web", value: `<a href="${website}" style="color:#CBB78F;text-decoration:none;">${website}</a>` }] : []),
     ...(message ? [{ label: "Message", value: message }] : []),
     ...(photoStyle ? [{ label: "Regard", value: photoStyle }] : []),
+    ...(heardFrom ? [{ label: "Nous a connus", value: escapeHtml(heardFrom) }] : []),
+    ...(statsCount
+      ? [{
+          label: "Statistiques",
+          value: `${statsCount} capture${statsCount > 1 ? "s" : ""} Instagram${applicationId ? ` · <a href="${BASE}/admin/applications/${applicationId}" style="color:#CBB78F;text-decoration:none;">Voir</a>` : ""}`,
+        }]
+      : []),
     // The photographs live in a private bucket, so the email carries a count and
     // a way in rather than links that would either leak or expire.
     ...(photoCount
@@ -209,6 +223,8 @@ export async function POST(req: NextRequest) {
   const website = str("website");
   const message = str("message");
   const photoStyle = str("photo_style");
+  // Cómo nos conoció (migración 058). Opcional.
+  const heardFrom = str("heard_from")?.slice(0, 160) ?? null;
   const age_confirmed = formData.get("age_confirmed") === "true";
   const terms_accepted = formData.get("terms_accepted") === "true";
   // Sus seguidores y las ciudades donde está basado (migración 056).
@@ -224,6 +240,8 @@ export async function POST(req: NextRequest) {
     }
   })();
   const photos = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
+  // Capturas de sus estadísticas de Instagram (migración 058).
+  const stats = formData.getAll("stats").filter((f): f is File => f instanceof File && f.size > 0);
 
   if (!type || !name || !email) {
     return NextResponse.json({ error: "Champs obligatoires manquants." }, { status: 400 });
@@ -248,6 +266,12 @@ export async function POST(req: NextRequest) {
   // A creator is judged on their eye, so the portfolio is not optional for them.
   // A maison sends no photographs and is not asked for any.
   if (type === "creator") {
+    if (seguidores == null || seguidores < FOLLOWERS_MIN) {
+      return NextResponse.json(
+        { error: "Il faut au moins 5 000 abonnés Instagram pour candidater." },
+        { status: 400 }
+      );
+    }
     if (!photoStyle) {
       return NextResponse.json(
         { error: "Décrivez votre regard en quelques mots." },
@@ -260,7 +284,13 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    for (const photo of photos) {
+    if (stats.length < STATS_MIN || stats.length > STATS_MAX) {
+      return NextResponse.json(
+        { error: `Joignez entre ${STATS_MIN} et ${STATS_MAX} captures de vos statistiques Instagram.` },
+        { status: 400 }
+      );
+    }
+    for (const photo of [...photos, ...stats]) {
       if (!isAllowedImage(photo.type)) {
         return NextResponse.json(
           { error: "Format non accepté. JPEG, PNG ou WEBP." },
@@ -316,6 +346,14 @@ export async function POST(req: NextRequest) {
       .eq("id", applicationId);
     if (extraErr) console.error("candidature: seguidores y ciudades no guardados", extraErr.message);
   }
+  // Igual de tolerante: sin la migración 058 se pierde solo este dato.
+  if (heardFrom) {
+    const { error: origenErr } = await createAdminClient()
+      .from("applications")
+      .update({ heard_from: heardFrom })
+      .eq("id", applicationId);
+    if (origenErr) console.error("candidature: cómo nos conoció no guardado", origenErr.message);
+  }
   const uploadedPaths: string[] = [];
 
   if (photos.length > 0) {
@@ -344,6 +382,31 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Las capturas van al mismo bucket privado, en su propia columna.
+  const statsPaths: string[] = [];
+  if (stats.length > 0) {
+    const admin = createAdminClient();
+    for (const [i, shot] of stats.entries()) {
+      const ext = shot.type === "image/png" ? "png" : shot.type === "image/webp" ? "webp" : "jpg";
+      const path = `${applicationId}/stats-${String(i + 1).padStart(2, "0")}.${ext}`;
+      const { error: uploadError } = await admin.storage
+        .from(PORTFOLIO_BUCKET)
+        .upload(path, Buffer.from(await shot.arrayBuffer()), { contentType: shot.type, upsert: true });
+      if (uploadError) {
+        console.error("candidature: captura de estadísticas no subida", uploadError);
+        continue;
+      }
+      statsPaths.push(path);
+    }
+    if (statsPaths.length > 0) {
+      const { error: statsErr } = await admin
+        .from("applications")
+        .update({ stats_paths: statsPaths })
+        .eq("id", applicationId);
+      if (statsErr) console.error("candidature: stats_paths no guardado", statsErr.message);
+    }
+  }
+
   try {
     await Promise.all([
       resend.emails.send({
@@ -359,7 +422,8 @@ export async function POST(req: NextRequest) {
         html: notificationEmail(
           name, typeLabel, normalizedEmail,
           instagram ?? undefined, website ?? undefined, message ?? undefined,
-          photoStyle ?? undefined, uploadedPaths.length, applicationId
+          photoStyle ?? undefined, uploadedPaths.length, applicationId,
+          heardFrom ?? undefined, statsPaths.length
         ),
       }),
     ]);

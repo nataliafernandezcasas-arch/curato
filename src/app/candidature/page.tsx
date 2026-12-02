@@ -11,6 +11,10 @@ import {
   PORTFOLIO_ACCEPT,
   PORTFOLIO_MIN,
   PORTFOLIO_MAX,
+  STATS_MIN,
+  STATS_MAX,
+  STATS_MAX_EDGE,
+  FOLLOWERS_MIN,
   isAllowedImage,
 } from "@/lib/candidature-portfolio";
 
@@ -24,12 +28,15 @@ type Type = "creator" | "maison" | null;
 
 // Los campos nuevos de la candidatura de un storyteller (2026-10-22).
 const TB: Record<"fr" | "en" | "es", {
-  followers: string; followersPlaceholder: string; cities: string; citiesHelp: string;
+  followers: string; followersPlaceholder: string; followersHelp: string; followersMin: string;
+  cities: string; citiesHelp: string;
   citiesPlaceholder: string; citiesRequired: string; add: string; remove: string;
 }> = {
   fr: {
     followers: "Abonnés Instagram",
     followersPlaceholder: "12 500",
+    followersHelp: "Curato est ouvert à partir de 5 000 abonnés.",
+    followersMin: "Il faut au moins 5 000 abonnés Instagram pour candidater.",
     cities: "Où êtes-vous basé(e) ?",
     citiesHelp: "Une ville, ou plusieurs si vous vivez entre deux villes ou voyagez souvent.",
     citiesPlaceholder: "Paris",
@@ -40,6 +47,8 @@ const TB: Record<"fr" | "en" | "es", {
   en: {
     followers: "Instagram followers",
     followersPlaceholder: "12,500",
+    followersHelp: "Curato is open from 5,000 followers.",
+    followersMin: "You need at least 5,000 Instagram followers to apply.",
     cities: "Where are you based?",
     citiesHelp: "One city, or several if you live between two cities or travel often.",
     citiesPlaceholder: "Paris",
@@ -50,12 +59,55 @@ const TB: Record<"fr" | "en" | "es", {
   es: {
     followers: "Seguidores de Instagram",
     followersPlaceholder: "12.500",
+    followersHelp: "Curato está abierto a partir de 5.000 seguidores.",
+    followersMin: "Hacen falta al menos 5.000 seguidores de Instagram para candidatar.",
     cities: "¿Dónde estás basado/a?",
     citiesHelp: "Una ciudad, o varias si vives entre dos ciudades o viajas a menudo.",
     citiesPlaceholder: "París",
     citiesRequired: "Indica al menos una ciudad donde estás basado/a.",
     add: "Añadir",
     remove: "Quitar",
+  },
+};
+
+// Cómo se enteró de Curato (2026-12-02). Se guarda la etiqueta en francés
+// para que el admin lea siempre lo mismo, sea cual sea el idioma del form.
+const ORIGENES: { fr: string; en: string; es: string }[] = [
+  { fr: "Instagram", en: "Instagram", es: "Instagram" },
+  { fr: "Un ami, un proche", en: "A friend", es: "Un amigo, alguien cercano" },
+  { fr: "Un créateur, une créatrice", en: "A creator", es: "Un creador, una creadora" },
+  { fr: "Une maison du réseau", en: "A house in the network", es: "Una casa de la red" },
+  { fr: "La presse", en: "The press", es: "La prensa" },
+  { fr: "Une recherche en ligne", en: "An online search", es: "Una búsqueda en internet" },
+  { fr: "Un événement", en: "An event", es: "Un evento" },
+];
+const OTRO = "Autre";
+
+const TH: Record<"fr" | "en" | "es", { label: string; choose: string; other: string; otherPlaceholder: string }> = {
+  fr: { label: "Comment avez-vous connu Curato ?", choose: "Choisir", other: "Autre", otherPlaceholder: "Dites-nous en quelques mots" },
+  en: { label: "How did you hear about Curato?", choose: "Choose", other: "Other", otherPlaceholder: "Tell us in a few words" },
+  es: { label: "¿Cómo conociste Curato?", choose: "Elegir", other: "Otro", otherPlaceholder: "Cuéntanos en pocas palabras" },
+};
+
+// Las capturas de sus estadísticas de Instagram (2026-12-02).
+const TS: Record<"fr" | "en" | "es", { label: string; help: string; add: string; required: string }> = {
+  fr: {
+    label: "Vos statistiques Instagram",
+    help: "Une à trois captures de vos statistiques des 30 derniers jours : votre audience (âge, genre), ses principales villes et pays, la portée moyenne de vos stories, les comptes atteints et le taux d'interaction.",
+    add: "Ajouter des captures",
+    required: "Joignez au moins une capture de vos statistiques Instagram.",
+  },
+  en: {
+    label: "Your Instagram insights",
+    help: "One to three screenshots of your insights for the last 30 days: your audience (age, gender), its top cities and countries, your average story reach, accounts reached and engagement rate.",
+    add: "Add screenshots",
+    required: "Attach at least one screenshot of your Instagram insights.",
+  },
+  es: {
+    label: "Tus estadísticas de Instagram",
+    help: "Entre una y tres capturas de tus estadísticas de los últimos 30 días: tu audiencia (edad, género), sus principales ciudades y países, el alcance medio de tus stories, las cuentas alcanzadas y la tasa de interacción.",
+    add: "Añadir capturas",
+    required: "Adjunta al menos una captura de tus estadísticas de Instagram.",
   },
 };
 
@@ -74,6 +126,9 @@ export default function CandidaturePage() {
   // Sus seguidores y dónde está basado (una ciudad o varias).
   const [seguidores, setSeguidores] = useState("");
   const [ciudades, setCiudades] = useState<string[]>([]);
+  const [stats, setStats] = useState<{ file: File; url: string }[]>([]);
+  const [origen, setOrigen] = useState("");
+  const [origenOtro, setOrigenOtro] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -83,6 +138,23 @@ export default function CandidaturePage() {
   const t = translations[lang].candidature;
 
   useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.url)), [photos]);
+  useEffect(() => () => stats.forEach((p) => URL.revokeObjectURL(p.url)), [stats]);
+
+  function addStats(picked: FileList | null) {
+    if (!picked) return;
+    setError("");
+    const room = STATS_MAX - stats.length;
+    const accepted = Array.from(picked).filter((f) => isAllowedImage(f.type)).slice(0, room);
+    if (accepted.length === 0) return;
+    setStats((prev) => [...prev, ...accepted.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+  }
+
+  function removeStat(index: number) {
+    setStats((prev) => {
+      URL.revokeObjectURL(prev[index].url);
+      return prev.filter((_, i) => i !== index);
+    });
+  }
 
   function addPhotos(picked: FileList | null) {
     if (!picked) return;
@@ -114,6 +186,10 @@ export default function CandidaturePage() {
       return;
     }
     if (type === "creator") {
+      if ((Number(seguidores) || 0) < FOLLOWERS_MIN) {
+        setError(TB[lang].followersMin);
+        return;
+      }
       if (ciudades.length === 0) {
         setError(TB[lang].citiesRequired);
         return;
@@ -124,6 +200,10 @@ export default function CandidaturePage() {
       }
       if (photos.length < PORTFOLIO_MIN) {
         setError(t.portfolioRequired.replace("{min}", String(PORTFOLIO_MIN)));
+        return;
+      }
+      if (stats.length < STATS_MIN) {
+        setError(TS[lang].required);
         return;
       }
     }
@@ -140,6 +220,10 @@ export default function CandidaturePage() {
       const web = form.website.trim();
       if (web) body.set("website", /^https?:\/\//i.test(web) ? web : `https://${web}`);
       if (form.message) body.set("message", form.message);
+      if (origen) {
+        const otro = origenOtro.trim();
+        body.set("heard_from", origen === OTRO ? (otro ? `${OTRO} : ${otro}` : OTRO) : origen);
+      }
       if (type === "creator") {
         body.set("photo_style", form.photoStyle.trim());
         if (seguidores) body.set("followers", seguidores);
@@ -153,6 +237,9 @@ export default function CandidaturePage() {
       if (type === "creator") {
         for (const { file } of photos) {
           body.append("photos", await downscaleImage(file));
+        }
+        for (const { file } of stats) {
+          body.append("stats", await downscaleImage(file, STATS_MAX_EDGE));
         }
       }
 
@@ -287,7 +374,10 @@ export default function CandidaturePage() {
             {type === "creator" && (
               <>
                 <div>
-                  <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">{TB[lang].followers}</label>
+                  <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">{TB[lang].followers}
+                    <span className="text-copper/70"> *</span>
+                  </label>
+                  <p className="font-serif text-legende font-light text-text-muted/60 leading-relaxed mb-3">{TB[lang].followersHelp}</p>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -295,7 +385,11 @@ export default function CandidaturePage() {
                     onChange={(e) => setSeguidores(e.target.value.replace(/\D/g, "").slice(0, 9))}
                     className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
                     placeholder={TB[lang].followersPlaceholder}
+                    required
                   />
+                  {seguidores !== "" && Number(seguidores) < FOLLOWERS_MIN && (
+                    <p className="mt-2 font-serif text-legende font-light text-copper/80">{TB[lang].followersMin}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
@@ -389,6 +483,48 @@ export default function CandidaturePage() {
                       .replace("{min}", String(PORTFOLIO_MIN))}
                   </p>
                 </div>
+
+                <div>
+                  <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
+                    {TS[lang].label}
+                    <span className="text-copper/70"> *</span>
+                  </label>
+                  <p className="font-serif text-legende font-light text-text-muted/60 leading-relaxed mb-4">{TS[lang].help}</p>
+
+                  {stats.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mb-4">
+                      {stats.map((p, i) => (
+                        <div key={p.url} className="relative aspect-[9/16]">
+                          <img src={p.url} alt="" className="w-full h-full object-cover object-top border border-border" />
+                          <button
+                            type="button"
+                            onClick={() => removeStat(i)}
+                            aria-label={t.portfolioRemove}
+                            className="absolute top-1 right-1 w-7 h-7 flex items-center justify-center bg-charcoal-deep/80 border border-border text-text-secondary hover:text-text-primary hover:border-champagne/40 transition-colors font-serif text-corps leading-none"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {stats.length < STATS_MAX && (
+                    <label className="block w-full border border-dashed border-border hover:border-champagne/40 bg-charcoal-mid/40 hover:bg-charcoal-mid transition-all duration-300 py-7 text-center cursor-pointer">
+                      <input
+                        type="file"
+                        accept={PORTFOLIO_ACCEPT}
+                        multiple
+                        onChange={(e) => {
+                          addStats(e.target.files);
+                          e.target.value = "";
+                        }}
+                        className="sr-only"
+                      />
+                      <span className="font-serif text-legende tracking-[0.2em] uppercase text-champagne/60">{TS[lang].add}</span>
+                    </label>
+                  )}
+                </div>
               </>
             )}
 
@@ -422,6 +558,34 @@ export default function CandidaturePage() {
                 className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40 resize-none"
                 placeholder={type === "creator" ? t.whyPlaceholder : t.describePlaceholder}
               />
+            </div>
+
+            <div>
+              <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
+                {TH[lang].label}
+                <span className="normal-case tracking-normal ml-2 text-text-muted/40">{t.optional}</span>
+              </label>
+              <select
+                value={origen}
+                onChange={(e) => setOrigen(e.target.value)}
+                className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors"
+              >
+                <option value="">{TH[lang].choose}</option>
+                {ORIGENES.map((o) => (
+                  <option key={o.fr} value={o.fr}>{o[lang]}</option>
+                ))}
+                <option value={OTRO}>{TH[lang].other}</option>
+              </select>
+              {origen === OTRO && (
+                <input
+                  type="text"
+                  value={origenOtro}
+                  onChange={(e) => setOrigenOtro(e.target.value)}
+                  maxLength={120}
+                  className="mt-3 w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
+                  placeholder={TH[lang].otherPlaceholder}
+                />
+              )}
             </div>
 
             {/* Age 18+ attestation (RGPD) */}
@@ -471,7 +635,7 @@ export default function CandidaturePage() {
                 loading ||
                 !ageConfirmed ||
                 !termsAccepted ||
-                (type === "creator" && (photos.length < PORTFOLIO_MIN || !form.photoStyle.trim()))
+                (type === "creator" && (photos.length < PORTFOLIO_MIN || stats.length < STATS_MIN || !form.photoStyle.trim()))
               }
               className="w-full font-serif text-legende tracking-widest uppercase text-charcoal-deep bg-champagne py-4 hover:bg-copper hover:text-white transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
             >
