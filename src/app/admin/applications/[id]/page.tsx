@@ -47,6 +47,18 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
       .filter((url): url is string => Boolean(url));
   }
 
+  // Las capturas de sus estadísticas de Instagram, firmadas igual.
+  let statsShots: string[] = [];
+  const statsPaths: string[] = app.stats_paths ?? [];
+  if (statsPaths.length > 0) {
+    const { data: signed } = await supabase.storage
+      .from(PORTFOLIO_BUCKET)
+      .createSignedUrls(statsPaths, PORTFOLIO_SIGNED_URL_SECONDS);
+    statsShots = (signed ?? [])
+      .map((entry) => entry.signedUrl)
+      .filter((url): url is string => Boolean(url));
+  }
+
   if (app.status === "approved" && app.type === "creator") {
     const { data } = await supabase
       .from("creators")
@@ -128,6 +140,28 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
         </div>
       )}
 
+      {statsShots.length > 0 && (
+        <div className="mb-10">
+          <p className="font-serif text-capitale tracking-[0.3em] uppercase text-champagne/40 mb-4">
+            Estadísticas de Instagram · {statsShots.length} {statsShots.length === 1 ? "captura" : "capturas"}
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+            {statsShots.map((url, i) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block aspect-[9/16] overflow-hidden rounded-[10px] border border-white/10 hover:border-champagne/40 transition-colors"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt={`Estadísticas ${i + 1}`} className="w-full h-full object-cover object-top" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
       {app.type === "creator" && portfolio.length === 0 && (
         <p className="font-serif text-legende font-light text-white/25 mb-10 border-l border-white/10 pl-4">
           Sin portfolio. Candidatura enviada antes de que el formulario lo pidiera.
@@ -157,6 +191,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
         {app.website && (
           <InfoBlock label="Sitio web" value={app.website.replace(/^https?:\/\//, "")} href={app.website} external />
         )}
+        {app.heard_from && <InfoBlock label="Nos conoció por" value={app.heard_from} />}
         <InfoBlock
           label="Fecha"
           value={new Date(app.created_at).toLocaleDateString("es-ES", {
