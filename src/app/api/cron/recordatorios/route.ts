@@ -6,6 +6,7 @@ import { AVISO_CIFRAS_H, OLVIDO_H, PLAZO_H, AVISO_ANTES_H, esCorreoDePrueba, hor
 import { bloqueaReservas, type CifrasStory } from "@/lib/validacion";
 import { AVISO_ANTES_D, OLVIDO_D, queTocaDerechos } from "@/lib/derechos";
 import { avisosAntesDeLaVisita } from "@/lib/avisos-antes";
+import { correosDeMensajes } from "@/lib/correos-mensajes";
 
 // Donde llega el aviso de las stories que no llegaron.
 const BUZON_CURATO = "hello@curatocollective.com";
@@ -298,6 +299,8 @@ export async function GET(request: NextRequest) {
   // Antes de la visita: confirmar que se va y el código QR (src/lib/avisos-antes.ts).
   const antes = await avisosAntesDeLaVisita(admin, ahora);
   const cifras = await avisosDeCifras(admin, ahora);
+  // Los mensajes que llevan unas horas sin leer (migración 059).
+  const mensajes = await correosDeMensajes(admin, ahora);
 
-  return NextResponse.json({ revisadas: filas.length, recordatorios, vencidas: vencidas.length, derechos, antes, cifras });
+  return NextResponse.json({ revisadas: filas.length, recordatorios, vencidas: vencidas.length, derechos, antes, cifras, mensajes });
 }

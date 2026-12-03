@@ -12,6 +12,7 @@ type T = {
   navQrScan: string;
   navBilling: string;
   navCalendar: string;
+  navMessages: string;
 };
 
 const SECTIONS: string[] = ["profile", "demandes", "roster", "visitors", "library", "directory", "billing"];
@@ -34,7 +35,7 @@ export function isMaisonSection(value: string | null): value is MaisonSection {
  * carnet de casas baja al menú: es pertenencia y se visita una vez al mes. La
  * oferta vive dentro de Ma maison, así que esa es la tercera.
  */
-export function MAISON_LINKS(t: T, current: MaisonSection | "reglages" | "qr" | "calendrier"): NavLink[] {
+export function MAISON_LINKS(t: T, current: MaisonSection | "reglages" | "qr" | "calendrier" | "mensajes"): NavLink[] {
   const at = (section: MaisonSection) =>
     section === "profile" ? "/dashboard/business" : `/dashboard/business?section=${section}`;
 
@@ -49,6 +50,14 @@ export function MAISON_LINKS(t: T, current: MaisonSection | "reglages" | "qr" | 
     { href: "/dashboard/business/calendrier", label: t.navCalendar, active: current === "calendrier", icono: "calendrier" },
     // El informe del mes baja al menú: se mira una vez al mes, no cada día.
     { href: at("visitors"), label: t.tabVisitors, active: current === "visitors", icono: "visiteurs" },
+    // La mensajería con los storytellers (migración 059), con su cifra.
+    {
+      href: "/dashboard/business/mensajes",
+      label: t.navMessages,
+      active: current === "mensajes",
+      icono: "mensajes",
+      contador: "mensajes-casa",
+    },
     // Todas las fotos de las visitas, con su exclusividad.
     { href: at("library"), label: t.tabLibrary, active: current === "library" },
     { href: at("roster"), label: t.tabRoster, active: current === "roster" },

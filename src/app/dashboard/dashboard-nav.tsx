@@ -15,11 +15,52 @@ export type NavLink = {
   label: string;
   active?: boolean;
   /** Qué se cuenta en este destino. La cifra la pone la barra, no la página. */
-  contador?: "demandes";
+  contador?: "demandes" | "mensajes-casa" | "mensajes-creador";
   cifra?: number;
   /** El icono de la barra de abajo (src/components/member/iconos.tsx). */
   icono?: IconoNav;
+  /**
+   * Va en la barra de abajo. Si ninguno lo marca, van los MAX_DESTINOS
+   * primeros; el storyteller marca sus cuatro.
+   */
+  barra?: boolean;
 };
+
+/** Cuántos destinos van en la barra de abajo; el resto, al menú. */
+export function enBarra(links: { barra?: boolean }[]): number {
+  return links.filter((l) => l.barra).length || MAX_DESTINOS;
+}
+
+/**
+ * Los mensajes sin leer (migración 059), para la cifra de Mensajes. Se pide al
+ * entrar, al volver a la app y cada minuto mientras se mira.
+ */
+function useMensajesSinLeer(como: "casa" | "creador" | null): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!como) return;
+    let vivo = true;
+    const cargar = async () => {
+      if (document.visibilityState !== "visible") return;
+      const res = await fetch(`/api/mensajes?como=${como}&cifra=1`, { cache: "no-store" }).catch(() => null);
+      if (!res?.ok || !vivo) return;
+      const { n: cifra } = (await res.json()) as { n: number };
+      setN(cifra);
+    };
+    void cargar();
+    const cada = window.setInterval(cargar, 60000);
+    const alVolver = () => void cargar();
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("curato:mensajes-leidos", alVolver);
+    return () => {
+      vivo = false;
+      window.clearInterval(cada);
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("curato:mensajes-leidos", alVolver);
+    };
+  }, [como]);
+  return n;
+}
 
 /**
  * Si la cuenta es de admin_users: entonces el menú lleva al admin, también
@@ -120,7 +161,19 @@ export default function DashboardNav({
   const settingsLabel = settingsLabelProp ?? translations[lang].dashboard.navSettings;
   const esAdmin = useEsAdmin();
   const demandes = useDemandesPendientes(enlaces.some((l) => l.contador === "demandes"));
-  const links = enlaces.map((l) => (l.contador === "demandes" ? { ...l, cifra: demandes } : l));
+  const comoMensajes = enlaces.some((l) => l.contador === "mensajes-casa")
+    ? "casa"
+    : enlaces.some((l) => l.contador === "mensajes-creador")
+      ? "creador"
+      : null;
+  const mensajes = useMensajesSinLeer(comoMensajes);
+  const links = enlaces.map((l) =>
+    l.contador === "demandes"
+      ? { ...l, cifra: demandes }
+      : l.contador === "mensajes-casa" || l.contador === "mensajes-creador"
+        ? { ...l, cifra: mensajes }
+        : l
+  );
 
   // A stale open panel over a new page is worse than no panel, and Escape is
   // what anyone reaches for first.
@@ -248,7 +301,7 @@ export default function DashboardNav({
               <div className="flex flex-col gap-fila">
                 {/* Los destinos que no caben abajo viven aquí. Sin esto, la
                     quinta sección de una maison no se podía alcanzar. */}
-                {links.slice(MAX_DESTINOS).map((l) => (
+                {links.slice(enBarra(links)).map((l) => (
                   <Link
                     key={l.href}
                     href={l.href}

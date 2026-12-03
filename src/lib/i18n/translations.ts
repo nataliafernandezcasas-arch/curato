@@ -221,6 +221,7 @@ export const translations = {
     dashboard: {
       navAddresses: "Adresses",
       navVisits: "Mes visites",
+      navMessages: "Messages",
       signOut: "Sortir",
       greeting: "Bonjour",
       defaultName: "Créateur",
@@ -364,6 +365,7 @@ export const translations = {
       signOut: "Sortir",
       tabDemandes: "Demandes",
       navCalendar: "Calendrier",
+      navMessages: "Messages",
       tabRoster: "Storytellers",
       tabVisitors: "Vos visiteurs",
       tabLibrary: "Vos contenus",
@@ -721,6 +723,7 @@ export const translations = {
     dashboard: {
       navAddresses: "Addresses",
       navVisits: "My visits",
+      navMessages: "Messages",
       signOut: "Sign out",
       greeting: "Hello",
       defaultName: "Creator",
@@ -864,6 +867,7 @@ export const translations = {
       signOut: "Sign out",
       tabDemandes: "Requests",
       navCalendar: "Calendar",
+      navMessages: "Messages",
       tabRoster: "Storytellers",
       tabVisitors: "Your visitors",
       tabLibrary: "Your content",
@@ -1255,6 +1259,7 @@ export const translations = {
     dashboard: {
       navAddresses: "Direcciones",
       navVisits: "Mis visitas",
+      navMessages: "Mensajes",
       signOut: "Salir",
       greeting: "Hola",
       defaultName: "Creador",
@@ -1398,6 +1403,7 @@ export const translations = {
       signOut: "Salir",
       tabDemandes: "Solicitudes",
       navCalendar: "Calendario",
+      navMessages: "Mensajes",
       tabRoster: "Storytellers",
       tabVisitors: "Tus visitantes",
       tabLibrary: "Tu contenido",
