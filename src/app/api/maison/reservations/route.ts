@@ -2,8 +2,8 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { parisParts, parisToIso } from "@/lib/availability";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { googleCalendarUrl, buildIcs } from "@/lib/calendar";
-import { sendReservationConfirmed, sendReservationDeclined } from "@/lib/emails";
+import { sendReservationDeclined } from "@/lib/emails";
+import { avisarVisitaConfirmada } from "@/lib/confirmada";
 import { buildDossiers } from "@/lib/storyteller-dossier";
 import { filtroDeUsuario } from "@/lib/identidad";
 import { filtroDeCasa } from "@/lib/casa";
@@ -200,8 +200,6 @@ export async function POST(request: NextRequest) {
       .select("full_name, email, owner_id")
       .eq("id", r.creator_id)
       .maybeSingle();
-    const firstName = (creator?.full_name || "").split(" ")[0] || "vous";
-
     if (action === "confirm") {
       const { error } = await admin
         .from("reservations")
@@ -210,43 +208,14 @@ export async function POST(request: NextRequest) {
         .eq("status", "pending_review");
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-      const start = new Date(r.slot_start);
-      const end = r.nights
-        ? new Date(start.getTime() + r.nights * 86400000)
-        : new Date(start.getTime() + 2 * 3600000);
-      const event = {
-        title: `Curato · ${maison.name}`,
-        start,
-        end,
-        location: maison.address || "",
-        description: `Réservation Curato chez ${maison.name}.`,
-      };
-
-      try {
-        if (creator?.email) {
-          await sendReservationConfirmed({
-            to: creator.email,
-            firstName,
-            maisonName: maison.name,
-            address: maison.address ?? null,
-            whenLabel: cuando(start),
-            start,
-            partySize: r.party_size ?? undefined,
-            coverUrl: (maison.photos as string[] | null)?.[0] ?? null,
-            googleUrl: googleCalendarUrl(event),
-            ics: buildIcs(event, `curato-${id}@curatocollective.com`),
-          });
-        }
-      } catch (mailErr) {
-        console.error("Confirmation email failed:", mailErr);
-      }
-
-      // Y en el teléfono, si lo tiene. El correo llega igual: el aviso es lo
-      // que se ve sin abrir nada, no el único sitio donde se dice.
-      await avisar(
-        { ownerId: creator?.owner_id ?? null, email: creator?.email ?? null },
-        AVISOS.visitaConfirmada(maison.name, cuando(start), id)
-      );
+      await avisarVisitaConfirmada({
+        reservationId: id,
+        maison: { name: maison.name, address: maison.address ?? null, photos: (maison.photos as string[] | null) ?? null },
+        creator,
+        slotStart: r.slot_start,
+        nights: r.nights ?? null,
+        partySize: r.party_size ?? null,
+      });
 
       return NextResponse.json({ ok: true, status: "confirmed" });
     }

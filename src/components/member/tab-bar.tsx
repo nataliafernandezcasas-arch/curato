@@ -57,7 +57,8 @@ export function TabBar({ links }: { links: NavLink[] }) {
     };
   }, []);
 
-  const destinos = links.slice(0, MAX_DESTINOS);
+  // Los marcados con `barra`, o los MAX_DESTINOS primeros (dashboard-nav.tsx).
+  const destinos = links.slice(0, links.filter((l) => l.barra).length || MAX_DESTINOS);
   const activo = destinos.findIndex((l) => l.active);
   const reduce = useReducedMotion();
   const caja = useRef<HTMLDivElement>(null);
