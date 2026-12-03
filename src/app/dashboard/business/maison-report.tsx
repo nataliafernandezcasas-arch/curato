@@ -71,7 +71,6 @@ const TEXTOS: Record<
     invite: string;
     inviting: string;
     invited: string;
-    inviteHint: string;
   }
 > = {
   fr: {
@@ -103,7 +102,6 @@ const TEXTOS: Record<
     invite: "Inviter à nouveau",
     inviting: "Ouverture…",
     invited: "Ouvrir la conversation",
-    inviteHint: "Ouvre une conversation avec le storyteller pour convenir d'une date ensemble.",
   },
   en: {
     kicker: "Monthly report",
@@ -134,7 +132,6 @@ const TEXTOS: Record<
     invite: "Invite again",
     inviting: "Opening…",
     invited: "Open the conversation",
-    inviteHint: "Opens a conversation with the storyteller to agree on a date together.",
   },
   es: {
     kicker: "Informe mensual",
@@ -165,7 +162,6 @@ const TEXTOS: Record<
     invite: "Volver a invitar",
     inviting: "Abriendo…",
     invited: "Abrir la conversación",
-    inviteHint: "Abre una conversación con el storyteller para cuadrar juntos una fecha.",
   },
 };
 
@@ -409,7 +405,6 @@ export default function MaisonReport() {
                       type="button"
                       onClick={() => invitar(s)}
                       disabled={invitando === s.creatorId}
-                      title={t.inviteHint}
                       className="inline-flex min-h-11 items-center rounded-full border border-accent/45 px-4 text-legende text-accent transition-[transform,background-color] duration-150 ease-out hover:bg-accent/10 active:scale-[0.97] disabled:opacity-60"
                     >
                       {invitando === s.creatorId ? t.inviting : abiertas[s.creatorId] ? t.invited : t.invite}
