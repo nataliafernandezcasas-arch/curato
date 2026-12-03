@@ -92,6 +92,8 @@ const TEXTOS = {
     hoy: "Aujourd'hui",
     ayer: "Hier",
     faltaFecha: "Choisissez une date et une heure.",
+    empiezaCasa: (n: string) => `Écrivez à ${n} ou proposez-lui directement une date avec le calendrier, à gauche.`,
+    empiezaCreador: "La maison va vous écrire ici pour convenir d'une date. Vous pouvez aussi lui écrire.",
   },
   en: {
     titulo: "Messages",
@@ -134,6 +136,8 @@ const TEXTOS = {
     hoy: "Today",
     ayer: "Yesterday",
     faltaFecha: "Choose a date and a time.",
+    empiezaCasa: (n: string) => `Write to ${n}, or propose a date straight away with the calendar on the left.`,
+    empiezaCreador: "The house will write to you here to agree on a date. You can write to them too.",
   },
   es: {
     titulo: "Mensajes",
@@ -176,6 +180,8 @@ const TEXTOS = {
     hoy: "Hoy",
     ayer: "Ayer",
     faltaFecha: "Elige una fecha y una hora.",
+    empiezaCasa: (n: string) => `Escribe a ${n} o proponle directamente una fecha con el calendario de la izquierda.`,
+    empiezaCreador: "La maison te escribirá aquí para cuadrar una fecha. También puedes escribirle tú.",
   },
 };
 type Textos = (typeof TEXTOS)["fr"];
@@ -450,7 +456,7 @@ function Conversacion({ id, como, lang, t }: { id: string; como: Como; lang: Lan
     ultimoMio && c?.otroLeidoAt && new Date(c.otroLeidoAt) >= new Date(ultimoMio.created_at) && hilo?.mensajes[hilo.mensajes.length - 1]?.id === ultimoMio.id;
 
   return (
-    <div className="flex min-h-[60dvh] flex-col">
+    <div>
       {/* La cabecera se queda arriba: con quién se habla. */}
       <header className="sticky top-[calc(3.5rem+var(--safe-top,0px))] z-20 -mx-pagina mb-fila border-b border-[rgba(245,239,228,0.08)] bg-surface/80 px-pagina py-bloque backdrop-blur">
         <div className="flex items-center gap-fila">
@@ -483,7 +489,12 @@ function Conversacion({ id, como, lang, t }: { id: string; como: Como; lang: Lan
           ))}
         </div>
       ) : (
-        <div className="flex-1 space-y-bloque pb-fila">
+        <div className={`space-y-bloque ${proponiendo ? "pb-[300px]" : "pb-[120px]"}`}>
+          {hilo.mensajes.length === 0 && (
+            <p className="mx-auto max-w-[36ch] py-seccion text-center text-legende text-text-secondary">
+              {como === "casa" ? t.empiezaCasa(nombre) : t.empiezaCreador}
+            </p>
+          )}
           {hilo.mensajes.map((m, i) => {
             const anterior = hilo.mensajes[i - 1];
             const nuevoDia = !anterior || parisParts(anterior.created_at).ymd !== parisParts(m.created_at).ymd;
@@ -505,8 +516,9 @@ function Conversacion({ id, como, lang, t }: { id: string; como: Como; lang: Lan
 
       {c && (
         <div
-          className="sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] z-20 -mx-pagina mt-auto border-t border-[rgba(245,239,228,0.08)] bg-surface/90 px-pagina pb-bloque pt-bloque backdrop-blur sm:bottom-0"
+          className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] z-30 border-t border-[rgba(245,239,228,0.08)] bg-surface/90 backdrop-blur sm:bottom-0"
         >
+          <div className="mx-auto max-w-[720px] px-pagina py-bloque">
           {c.cerrada ? (
             <p className="py-bloque text-legende text-text-secondary">
               {c.visita?.status === "completed" || c.visita?.status === "no_show" || c.visita?.status === "confirmed"
@@ -578,6 +590,7 @@ function Conversacion({ id, como, lang, t }: { id: string; como: Como; lang: Lan
               )}
             </>
           )}
+          </div>
         </div>
       )}
     </div>
