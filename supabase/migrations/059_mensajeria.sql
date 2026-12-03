@@ -46,3 +46,11 @@ CREATE TABLE IF NOT EXISTS mensajes (
 CREATE INDEX IF NOT EXISTS mensajes_conversacion_idx ON mensajes (conversacion_id, created_at);
 CREATE INDEX IF NOT EXISTS mensajes_sin_correo_idx ON mensajes (created_at) WHERE correo_at IS NULL;
 ALTER TABLE mensajes ENABLE ROW LEVEL SECURITY;
+
+-- Las tablas creadas desde el editor de Supabase no dan permisos a la clave de
+-- servicio (como en la 038): sin esto, el servidor recibe «permission denied».
+GRANT ALL ON conversaciones TO service_role;
+GRANT ALL ON mensajes TO service_role;
+-- La de las invitaciones (057) tenía el mismo problema: las invitaciones no se
+-- guardaban y la tarjeta « Elles vous réinvitent » nunca salía.
+GRANT ALL ON maison_invitaciones TO service_role;
