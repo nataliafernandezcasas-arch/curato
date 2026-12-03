@@ -4,12 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendReservationRequested, sendMaisonNewRequest } from "@/lib/emails";
 import { avisar, AVISOS } from "@/lib/push/avisos";
 import { pendientesDe } from "@/lib/pendientes";
-import { agendaDe, estanciaImposibleDesde, estanciaSeSolapa, nochesOcupadas } from "@/lib/agenda";
-import { demasiadoPronto, isOpenSlot, parisParts } from "@/lib/availability";
 import { filtroDeUsuario } from "@/lib/identidad";
-import { creditoDelMes, mesDeParis } from "@/lib/credito";
-import { rangoDe } from "@/lib/oferta";
-import { bloqueaReservas, VALIDACION_DESDE, type CifrasStory } from "@/lib/validacion";
+import { comprobarReserva } from "@/lib/reservar";
 
 
 // Creates a reservation REQUEST (status = pending_review). Its credits_cost
@@ -52,117 +48,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Profil créateur introuvable." }, { status: 404 });
     }
 
-    // Una visita pasada sin todas sus stories y sus cifras bloquea la siguiente
-    // (src/lib/validacion.ts): así las cifras llegan siempre. Sin la migración
-    // 048 no se puede saber y no se bloquea.
-    const { data: entregas, error: sinEntregas } = await admin
-      .from("reservations")
-      .select("id, status, slot_start, content_photo_paths, reach_stories")
-      .eq("creator_id", creator.id)
-      .in("status", ["confirmed", "completed"])
-      .gte("slot_start", VALIDACION_DESDE)
-      .lte("slot_start", new Date().toISOString());
-    const sinEntregar = sinEntregas
-      ? undefined
-      : (entregas ?? []).find((r) =>
-          bloqueaReservas({
-            status: r.status as string,
-            slot_start: r.slot_start as string,
-            content_photo_paths: (r.content_photo_paths as string[] | null) ?? [],
-            reach_stories: (r.reach_stories as CifrasStory[] | null) ?? null,
-          })
-        );
-    if (sinEntregar) {
-      return NextResponse.json(
-        { code: "pendiente", error: "Complétez d'abord votre dernière visite." },
-        { status: 409 }
-      );
-    }
-
-    // 3. Validate the venue is a live, reservable maison.
-    const { data: venue } = await admin
-      .from("comercios")
-      .select("id, name, email, owner_id, category_id, is_reservable, availability, blocked_slots")
-      .eq("id", venueId)
-      .maybeSingle();
-    if (!venue || !venue.is_reservable) {
-      return NextResponse.json({ error: "Maison indisponible." }, { status: 404 });
-    }
-
-    // Slot must fall inside the maison's availability (if configured) and not be
-    // blocked or already taken.
-    // Un hotel no tiene franjas de llegada: su agenda semanal describe cuándo
-    // atiende, no a qué hora se puede llegar, y la pantalla manda siempre las
-    // 15:00. Comprobarla contra las franjas rechazaba todas las peticiones de
-    // cualquier hotel que tuviera agenda. Las fechas cerradas sí valen.
-    //
-    // Ahora cada casa dice cómo se reserva (migración 044). Por fechas, se
-    // mira el día de llegada, el número de noches y que ninguna noche de la
-    // estancia esté cerrada; por horas, que la hora caiga en una franja.
-    const { data: conAgenda, error: sinAgenda } = await admin.from("comercios").select("agenda").eq("id", venue.id).maybeSingle();
-    const agenda = agendaDe(sinAgenda ? null : (conAgenda as { agenda?: unknown } | null)?.agenda, venue.category_id);
-    const abierta =
-      agenda.modo === "dates"
-        ? !estanciaImposibleDesde(slotStart, Number(nights) || 0, agenda, venue.blocked_slots ?? [])
-        : isOpenSlot(slotStart, venue.availability ?? [], venue.blocked_slots ?? []);
-    if (!abierta) {
-      return NextResponse.json({ code: "unavailable", error: "Créneau indisponible." }, { status: 409 });
-    }
-    if (demasiadoPronto(slotStart)) {
-      return NextResponse.json({ code: "unavailable", error: "Créneau trop proche." }, { status: 409 });
-    }
-    const { data: clash } = await admin
-      .from("reservations")
-      .select("id")
-      .eq("venue_id", venue.id)
-      .eq("slot_start", slotStart)
-      .in("status", ["pending_review", "confirmed"])
-      .maybeSingle();
-    if (clash) {
-      return NextResponse.json({ code: "taken", error: "Créneau déjà réservé." }, { status: 409 });
-    }
-    // Un hotel: que ninguna noche de la estancia pise otra ya pedida o
-    // confirmada. Antes solo se miraba la llegada idéntica.
-    if (agenda.modo === "dates") {
-      const { data: estancias } = await admin
-        .from("reservations")
-        .select("slot_start, nights")
-        .eq("venue_id", venue.id)
-        .in("status", ["pending_review", "confirmed"]);
-      const ocupadas = nochesOcupadas(
-        (estancias ?? [])
-          .filter((r) => r.slot_start)
-          .map((r) => ({ ymd: parisParts(r.slot_start as string).ymd, nights: Number(r.nights) || 1 }))
-      );
-      if (estanciaSeSolapa(parisParts(slotStart).ymd, Number(nights) || 1, ocupadas)) {
-        return NextResponse.json({ code: "taken", error: "Ces dates sont déjà demandées." }, { status: 409 });
-      }
-    }
-
-    // 4. Lo que cuesta la visita: la oferta de la casa en euros (migración 043),
-    // que es lo que el storyteller gasta. Una casa que aún no la ha puesto
-    // cuesta lo mínimo de su categoría, también en euros. Antes caía en los
-    // costes por categoría de la tabla category_costs, que eran créditos de
-    // los de antes (2 por visita): una reserva costaba 2 € en vez de 200.
-    const { data: conOferta, error: sinOferta } = await admin
-      .from("comercios")
-      .select("offer_eur")
-      .eq("id", venue.id)
-      .maybeSingle();
-    const ofertaEur = !sinOferta ? ((conOferta as { offer_eur?: number | null } | null)?.offer_eur ?? null) : null;
-    const creditsCost = ofertaEur || rangoDe(venue.category_id as string | null).min;
-
-    // Que le quede crédito en el mes de la visita. Lo pedido y no decidido ya
-    // cuenta: si no, se podrían pedir cinco cenas con el crédito de una.
-    if (creditsCost > 0) {
-      const credito = await creditoDelMes(admin, creator.id, mesDeParis(slotStart));
-      if (credito.mensual > 0 && creditsCost > credito.restante) {
-        return NextResponse.json(
-          { code: "credit", restante: credito.restante, error: "Crédit insuffisant pour ce mois." },
-          { status: 409 }
-        );
-      }
-    }
+    // 3. Las reglas de cualquier visita (src/lib/reservar.ts): entregas
+    // pendientes, que la casa reciba, la franja, que no pise otra y el crédito.
+    const comprobada = await comprobarReserva(admin, { creatorId: creator.id, venueId, slotStart, nights });
+    if (!comprobada.ok) return NextResponse.json(comprobada.body, { status: comprobada.status });
+    const { venue, creditsCost } = comprobada;
 
     // 5. Record the request. slot_end is filled by a DB trigger for hotel stays.
     const { data: reservation, error: insertErr } = await admin

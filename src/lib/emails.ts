@@ -363,7 +363,7 @@ export async function sendRecruiterWelcome(to: string, o: { name: string; email:
 }
 
 /** Una casa invita otra vez al storyteller (migración 057). */
-export async function sendInvitacionCasa(to: string, o: { nombre: string; maison: string; maisonId: string }) {
+export async function sendInvitacionCasa(to: string, o: { nombre: string; maison: string; conversacionId: string }) {
   return sendEmail(
     to,
     `Curato · ${o.maison} aimerait vous recevoir à nouveau`,
@@ -372,9 +372,30 @@ export async function sendInvitacionCasa(to: string, o: { nombre: string; maison
       titulo: first(o.nombre) ? `Bonjour, ${first(o.nombre)}` : "Bonjour",
       parrafos: [
         `${o.maison} a aimé votre visite et vous invite à revenir.`,
-        "Choisissez une date dans l'application, quand cela vous convient. Votre crédit du mois s'applique comme d'habitude.",
+        "La maison vous écrit dans vos messages Curato pour convenir d'une date ensemble. Votre crédit du mois s'applique comme d'habitude.",
       ],
-      enlace: { label: "Choisir une date", url: `${SITE}/dashboard/storyteller/maison/${o.maisonId}` },
+      enlace: { label: "Ouvrir la conversation", url: `${SITE}/dashboard/storyteller/mensajes?c=${o.conversacionId}` },
+    })
+  );
+}
+
+// Un mensaje que lleva unas horas sin leer (migración 059). Uno por tanda:
+// el siguiente correo solo sale si llegan mensajes nuevos.
+export async function sendMensajeSinLeer(
+  to: string,
+  o: { nombre: string; de: string; extracto: string; cuantos: number; url: string }
+) {
+  return sendEmail(
+    to,
+    `Curato · ${o.de} vous a écrit`,
+    aviso({
+      capital: "Un message",
+      titulo: first(o.nombre) ? `Bonjour, ${first(o.nombre)}` : "Bonjour",
+      parrafos: [
+        o.cuantos > 1 ? `${o.de} vous a écrit ${o.cuantos} messages.` : `${o.de} vous a écrit.`,
+        `« ${o.extracto} »`,
+      ],
+      enlace: { label: "Répondre", url: o.url },
     })
   );
 }

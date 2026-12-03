@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import type { Lang } from "@/lib/i18n/translations";
 import { Row } from "@/components/member/row";
@@ -100,9 +101,9 @@ const TEXTOS: Record<
     share: "Partager le rapport (PDF)",
     shareHint: "Pour l'envoyer à votre équipe ou à la direction.",
     invite: "Inviter à nouveau",
-    inviting: "Envoi…",
-    invited: "Invitation envoyée",
-    inviteHint: "Le storyteller reçoit une notification et un e-mail pour choisir une date.",
+    inviting: "Ouverture…",
+    invited: "Ouvrir la conversation",
+    inviteHint: "Ouvre une conversation avec le storyteller pour convenir d'une date ensemble.",
   },
   en: {
     kicker: "Monthly report",
@@ -131,9 +132,9 @@ const TEXTOS: Record<
     share: "Share the report (PDF)",
     shareHint: "To send it to your team or management.",
     invite: "Invite again",
-    inviting: "Sending…",
-    invited: "Invitation sent",
-    inviteHint: "The storyteller gets a notification and an email to pick a date.",
+    inviting: "Opening…",
+    invited: "Open the conversation",
+    inviteHint: "Opens a conversation with the storyteller to agree on a date together.",
   },
   es: {
     kicker: "Informe mensual",
@@ -162,9 +163,9 @@ const TEXTOS: Record<
     share: "Compartir el informe (PDF)",
     shareHint: "Para enviarlo a tu equipo o a la dirección.",
     invite: "Volver a invitar",
-    inviting: "Enviando…",
-    invited: "Invitación enviada",
-    inviteHint: "El storyteller recibe un aviso y un correo para elegir una fecha.",
+    inviting: "Abriendo…",
+    invited: "Abrir la conversación",
+    inviteHint: "Abre una conversación con el storyteller para cuadrar juntos una fecha.",
   },
 };
 
@@ -192,18 +193,23 @@ export default function MaisonReport() {
   // Al tocar un mes, bajar hasta los storytellers de ese mes cuando lleguen.
   const irALista = useRef(false);
   const lista = useRef<HTMLDivElement>(null);
-  // « Inviter à nouveau » (migración 057): a quién se invitó estos 30 días.
-  const [invitados, setInvitados] = useState<Set<string>>(new Set());
+  // « Inviter à nouveau » abre una conversación con el storyteller en
+  // Messages (migración 059), donde la casa le propone una fecha. Si ya hay
+  // una abierta, el botón lleva a ella.
+  const router = useRouter();
+  const [abiertas, setAbiertas] = useState<Record<string, string>>({});
   const [invitando, setInvitando] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/maison/invitar")
       .then((r) => r.json())
-      .then((d) => setInvitados(new Set<string>(d.invitados ?? [])))
+      .then((d) => setAbiertas(d.abiertas ?? {}))
       .catch(() => {});
   }, []);
 
   async function invitar(s: Storyteller) {
+    const ya = abiertas[s.creatorId];
+    if (ya) return router.push(`/dashboard/business/mensajes?c=${ya}`);
     setInvitando(s.creatorId);
     try {
       const r = await fetch("/api/maison/invitar", {
@@ -211,10 +217,13 @@ export default function MaisonReport() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reservationId: s.id }),
       });
-      if (r.ok) setInvitados((v) => new Set(v).add(s.creatorId));
-    } finally {
-      setInvitando(null);
-    }
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.conversacionId) {
+        router.push(`/dashboard/business/mensajes?c=${d.conversacionId}`);
+        return;
+      }
+    } catch {}
+    setInvitando(null);
   }
 
   useEffect(() => {
@@ -396,19 +405,15 @@ export default function MaisonReport() {
                   >
                     {t.rate}
                   </Link>
-                  {invitados.has(s.creatorId) ? (
-                    <span className="inline-flex min-h-11 items-center text-legende text-sauge-vif">{t.invited}</span>
-                  ) : (
-                    <button
+                  <button
                       type="button"
                       onClick={() => invitar(s)}
                       disabled={invitando === s.creatorId}
                       title={t.inviteHint}
                       className="inline-flex min-h-11 items-center rounded-full border border-accent/45 px-4 text-legende text-accent transition-[transform,background-color] duration-150 ease-out hover:bg-accent/10 active:scale-[0.97] disabled:opacity-60"
                     >
-                      {invitando === s.creatorId ? t.inviting : t.invite}
+                      {invitando === s.creatorId ? t.inviting : abiertas[s.creatorId] ? t.invited : t.invite}
                     </button>
-                  )}
                 </div>
               </div>
             ))}

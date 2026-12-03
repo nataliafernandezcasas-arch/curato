@@ -56,13 +56,13 @@ export const AVISOS = {
     agrupar: `cifras-${id}`,
   }),
 
-  // Una casa invita otra vez al storyteller (migración 057). Abre la casa,
-  // donde está el botón para reservar.
-  invitacionCasa: (maison: string, id: string): Aviso => ({
+  // Una casa invita otra vez al storyteller (migraciones 057 y 059). Abre la
+  // conversación, donde la casa le propone una fecha.
+  invitacionCasa: (maison: string, conversacionId: string): Aviso => ({
     titulo: `${maison} aimerait vous recevoir à nouveau`,
-    cuerpo: "Votre dernière visite leur a plu. Choisissez une date quand vous voulez.",
-    ruta: `${CARNET}/maison/${id}`,
-    agrupar: `invitation-${id}`,
+    cuerpo: "Votre dernière visite leur a plu. Ils vous écrivent pour convenir d'une date.",
+    ruta: `${CARNET}/mensajes?c=${conversacionId}`,
+    agrupar: `chat-${conversacionId}`,
   }),
 
   // A cada admin: una candidatura nueva. Abre la candidatura en el admin.
