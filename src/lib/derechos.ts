@@ -8,6 +8,28 @@
 
 const DIA = 24 * 60 * 60 * 1000;
 
+/** Los días de exclusividad de la casa sobre las fotos de una visita. */
+export const EXCLUSIVIDAD_D = 90;
+
+/**
+ * Hasta cuándo son exclusivas las fotos de una visita. Lo normal es la fecha
+ * guardada en la primera subida; si falta (fotos puestas sin pasar por la
+ * subida, como las de las cuentas de prueba), se cuenta desde la subida, la
+ * llegada o la visita. Antes, sin fecha guardada la exclusividad salía
+ * terminada aunque la visita fuera de hacía unas semanas (Kalatra, 2026-12-03).
+ */
+export function finDeExclusividad(r: {
+  content_rights_expires_at?: string | null;
+  content_uploaded_at?: string | null;
+  visited_at?: string | null;
+  slot_start?: string | null;
+}): string | null {
+  if (r.content_rights_expires_at) return r.content_rights_expires_at;
+  const desde = r.content_uploaded_at ?? r.visited_at ?? r.slot_start;
+  if (!desde) return null;
+  return new Date(new Date(desde).getTime() + EXCLUSIVIDAD_D * DIA).toISOString();
+}
+
 /** El primer aviso sale cuando quedan estos días. */
 export const AVISO_ANTES_D = 7;
 /**

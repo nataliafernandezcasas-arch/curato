@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { filtroDeCasa } from "@/lib/casa";
+import { finDeExclusividad } from "@/lib/derechos";
 
 const BUCKET = "content-proofs";
 // Un año de visitas: más atrás, las fotos ya no son de la casa desde hace mucho.
@@ -36,7 +37,7 @@ export async function GET() {
     desde.setMonth(desde.getMonth() - MESES);
     const { data: filas } = await admin
       .from("reservations")
-      .select("id, creator_id, slot_start, content_photo_paths, content_rights_expires_at")
+      .select("id, creator_id, slot_start, visited_at, content_uploaded_at, content_photo_paths, content_rights_expires_at")
       .eq("venue_id", maison.id)
       .eq("status", "completed")
       .gte("slot_start", desde.toISOString())
@@ -53,7 +54,7 @@ export async function GET() {
     const visitas = await Promise.all(
       conFotos.map(async (r) => {
         const c = porId.get(r.creator_id);
-        const caduca = (r.content_rights_expires_at as string | null) ?? null;
+        const caduca = finDeExclusividad(r);
         const vigente = caduca ? new Date(caduca).getTime() > ahora : false;
         const paths = (r.content_photo_paths as string[] | null) ?? [];
         const base = (c?.handle || c?.full_name || "curato").replace(/[^\w-]+/g, "-");

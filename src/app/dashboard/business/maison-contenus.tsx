@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import type { Lang } from "@/lib/i18n/translations";
 import { Section } from "@/components/member/section";
@@ -8,7 +9,7 @@ import { Rise, Photo } from "@/components/member/motion";
 import { Viewer } from "@/components/member/viewer";
 import { Medio } from "@/components/member/medio";
 import { esVideo } from "@/lib/medio";
-import { DownloadSimple } from "@/components/member/iconos";
+import { CaretRight, DownloadSimple } from "@/components/member/iconos";
 
 type Visita = {
   id: string;
@@ -137,10 +138,17 @@ export default function MaisonContenus() {
               const dias = v.diasQuedan;
               return (
                 <Rise key={v.id} index={Math.min(k, 6)}>
-                  <div className="flex items-baseline justify-between gap-fila">
-                    <p className="min-w-0 truncate font-titulo text-sous-titre text-text-primary">{v.name}</p>
-                    <p className="shrink-0 text-legende text-text-secondary">{fecha(v.date, true)}</p>
-                  </div>
+                  {/* La visita se abre entera: quién vino, su perfil y la valoración. */}
+                  <Link
+                    href={`/dashboard/business/calendrier/${v.id}`}
+                    className="group flex min-h-11 items-center justify-between gap-fila"
+                  >
+                    <span className="min-w-0 truncate font-titulo text-sous-titre text-text-primary group-hover:text-accent">{v.name}</span>
+                    <span className="flex shrink-0 items-center gap-1 text-legende text-text-secondary">
+                      {fecha(v.date, true)}
+                      <CaretRight size={16} className="text-accent" />
+                    </span>
+                  </Link>
                   {v.vigente && v.rightsExpiresAt ? (
                     <p className={`mt-etiqueta text-legende ${dias <= 14 ? "text-copper-vif" : "text-sauge-vif"}`}>
                       {dias <= 14 ? t.quedan(dias) : t.hasta(fecha(v.rightsExpiresAt))}
