@@ -9,6 +9,7 @@ import { creditoDelMes, mesDeParis } from "@/lib/credito";
 import { asistenciaConfirmada } from "@/lib/asistencia";
 import { bloqueaReservas, sumarCifras, type CifrasStory } from "@/lib/validacion";
 import type { CasaTarjeta } from "@/components/member/tarjeta-casa";
+import { finDeExclusividad } from "@/lib/derechos";
 
 const BUCKET = "content-proofs";
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
@@ -41,7 +42,7 @@ export async function GET() {
 
     const { data: reservations } = await admin
       .from("reservations")
-      .select("id, venue_id, slot_start, slot_end, nights, party_size, special_requests, status, visited_at, content_photo_paths, content_rights_expires_at, reach_views, reach_accounts, reach_interactions, reach_declared_at, credits_cost, created_at")
+      .select("id, venue_id, slot_start, slot_end, nights, party_size, special_requests, status, visited_at, content_uploaded_at, content_photo_paths, content_rights_expires_at, reach_views, reach_accounts, reach_interactions, reach_declared_at, credits_cost, created_at")
       .eq("creator_id", creator.id)
       .order("slot_start", { ascending: false });
 
@@ -165,7 +166,7 @@ export async function GET() {
             content_photo_paths: paths,
             reach_stories: stories,
           }),
-          rightsExpiresAt: (r.content_rights_expires_at as string | null) ?? null,
+          rightsExpiresAt: paths.length > 0 ? finDeExclusividad(r) : ((r.content_rights_expires_at as string | null) ?? null),
           reach: r.reach_declared_at
             ? {
                 views: r.reach_views as number | null,

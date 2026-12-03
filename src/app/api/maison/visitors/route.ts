@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { filtroDeUsuario } from "@/lib/identidad";
 import { filtroDeCasa } from "@/lib/casa";
 import { retratoDeCada } from "@/lib/creator-portrait";
+import { finDeExclusividad } from "@/lib/derechos";
 
 const BUCKET = "content-proofs";
 
@@ -26,17 +27,21 @@ export async function GET() {
       .maybeSingle();
     if (!maison) return NextResponse.json({ error: "Accès réservé aux maisons." }, { status: 403 });
 
-    const nowIso = new Date().toISOString();
+    const ahora = Date.now();
     const { data: reservations } = await admin
       .from("reservations")
-      .select("id, creator_id, slot_start, content_photo_paths, content_rights_expires_at")
+      .select("id, creator_id, slot_start, visited_at, content_uploaded_at, content_photo_paths, content_rights_expires_at")
       .eq("venue_id", maison.id)
       .eq("status", "completed")
       .not("content_photo_paths", "is", null)
-      .gt("content_rights_expires_at", nowIso)
       .order("slot_start", { ascending: false });
 
-    const rows = reservations ?? [];
+    // Solo las que siguen en exclusividad, con la fecha de fin calculada si
+    // no se guardó (src/lib/derechos.ts).
+    const rows = (reservations ?? []).filter((r) => {
+      const fin = finDeExclusividad(r);
+      return fin ? new Date(fin).getTime() > ahora : false;
+    });
     const creatorIds = [...new Set(rows.map((r) => r.creator_id))];
     const { data: creators } = await admin
       .from("creators")
@@ -61,7 +66,7 @@ export async function GET() {
           handle: (c?.handle as string | null) ?? null,
           portrait: retratos.get(r.creator_id) ?? null,
           visitDate: r.slot_start as string,
-          rightsExpiresAt: (r.content_rights_expires_at as string | null) ?? null,
+          rightsExpiresAt: finDeExclusividad(r),
           photos,
         };
       })

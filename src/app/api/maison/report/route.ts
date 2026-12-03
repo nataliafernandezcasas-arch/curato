@@ -6,6 +6,7 @@ import { filtroDeCasa } from "@/lib/casa";
 import { retratoDeCada } from "@/lib/creator-portrait";
 import { mesDe, mesesHasta, tasaDeInteraccion } from "@/lib/informe-casa";
 import { firmarInforme, leerInforme } from "@/lib/enlace-informe";
+import { finDeExclusividad } from "@/lib/derechos";
 
 const BUCKET = "content-proofs";
 // El compromiso de Curato con cada casa: cinco visitas garantizadas al mes.
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest) {
     const desdeEvolucion = new Date(Date.UTC(a0, m0 - 1, 1));
     const { data: todas } = await admin
       .from("reservations")
-      .select("id, creator_id, slot_start, content_photo_paths, content_rights_expires_at, reach_views, reach_accounts, reach_interactions")
+      .select("id, creator_id, slot_start, visited_at, content_uploaded_at, content_photo_paths, content_rights_expires_at, reach_views, reach_accounts, reach_interactions")
       .eq("venue_id", maison.id)
       .eq("status", "completed")
       .gte("slot_start", desdeEvolucion.toISOString())
@@ -91,7 +92,8 @@ export async function GET(request: NextRequest) {
     // tamaño original. Siguen muriendo a los 90 días, como el derecho de uso.
     const ahora = Date.now();
     const fotosDe = async (r: (typeof filas)[number]) => {
-      const vigente = r.content_rights_expires_at ? new Date(r.content_rights_expires_at as string).getTime() > ahora : false;
+      const fin = finDeExclusividad(r);
+      const vigente = fin ? new Date(fin).getTime() > ahora : false;
       if (!vigente) return [];
       const c = porId.get(r.creator_id);
       const base = (c?.handle || c?.full_name || "curato").replace(/[^\w-]+/g, "-");
@@ -129,7 +131,7 @@ export async function GET(request: NextRequest) {
           views: (r.reach_views as number | null) ?? null,
           interactions: interacciones,
           engagement: tasaDeInteraccion(interacciones, cuentas),
-          rightsExpiresAt: (r.content_rights_expires_at as string | null) ?? null,
+          rightsExpiresAt: finDeExclusividad(r),
           photos: await fotosDe(r),
         };
       })
