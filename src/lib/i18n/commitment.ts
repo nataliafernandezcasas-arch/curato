@@ -29,6 +29,10 @@ export type CommitmentLabels = {
   terms: string[]; // the bullet points of what they commit to
   signatureLabel: string;
   signaturePlaceholder: string;
+  drawLabel: string;
+  drawHint: string;
+  drawClear: string;
+  errorMustDraw: string;
   acceptLabel: string; // "{maison}" is replaced with the maison name; ends before the linked docs
   termsLink: string;
   acceptAndThe: string; // connector between the two document links
@@ -69,8 +73,11 @@ const LABELS: Record<Lang, CommitmentLabels> = {
       "Curato vous garantit un minimum de 5 visites de storytellers par mois. Si ce seuil n'est pas atteint, le mois suivant vous est offert.",
       "Ce minimum se mesure sur les visites que Curato vous propose : une demande que vous refusez compte comme une visite proposée.",
     ],
-    signatureLabel: "Signature — saisissez votre nom complet",
+    signatureLabel: "Nom et prénom du signataire",
     signaturePlaceholder: "Prénom et nom",
+    drawLabel: "Signature",
+    drawHint: "Signez ici avec le doigt",
+    drawClear: "Effacer",
     acceptLabel:
       "J'ai lu et j'accepte, au nom de {maison}, les conditions d'engagement ci-dessus, ainsi que les",
     termsLink: "Conditions Générales",
@@ -80,7 +87,8 @@ const LABELS: Record<Lang, CommitmentLabels> = {
     submit: "Signer et entrer",
     submitting: "Signature…",
     errorMustAccept: "Merci d'accepter les conditions d'engagement pour continuer.",
-    errorMustSign: "Merci de saisir votre nom complet comme signature.",
+    errorMustSign: "Merci de saisir votre nom complet.",
+    errorMustDraw: "Merci de signer dans le cadre avec le doigt.",
     errorGeneric: "Une erreur est survenue. Réessayez.",
     signedBy: "Signé par",
     dateWord: "Date",
@@ -112,8 +120,11 @@ const LABELS: Record<Lang, CommitmentLabels> = {
       "Curato guarantees a minimum of 5 storyteller visits per month. If that threshold is not met, the following month is free.",
       "That minimum is measured on the visits Curato offers you: a request you decline counts as a visit offered.",
     ],
-    signatureLabel: "Signature — type your full name",
+    signatureLabel: "Full name of the signatory",
     signaturePlaceholder: "First and last name",
+    drawLabel: "Signature",
+    drawHint: "Sign here with your finger",
+    drawClear: "Clear",
     acceptLabel:
       "I have read and accept, on behalf of {maison}, the commitment terms above, as well as the",
     termsLink: "Terms & Conditions",
@@ -123,7 +134,8 @@ const LABELS: Record<Lang, CommitmentLabels> = {
     submit: "Sign and enter",
     submitting: "Signing…",
     errorMustAccept: "Please accept the commitment terms to continue.",
-    errorMustSign: "Please type your full name as a signature.",
+    errorMustSign: "Please type your full name.",
+    errorMustDraw: "Please sign in the box with your finger.",
     errorGeneric: "Something went wrong. Please try again.",
     signedBy: "Signed by",
     dateWord: "Date",
@@ -155,8 +167,11 @@ const LABELS: Record<Lang, CommitmentLabels> = {
       "Curato te garantiza un mínimo de 5 visitas de storytellers al mes. Si no se alcanza ese umbral, el mes siguiente es gratis.",
       "Ese mínimo se mide sobre las visitas que Curato te propone: una solicitud que rechaces cuenta como visita propuesta.",
     ],
-    signatureLabel: "Firma — escribe tu nombre completo",
+    signatureLabel: "Nombre y apellido de quien firma",
     signaturePlaceholder: "Nombre y apellido",
+    drawLabel: "Firma",
+    drawHint: "Firma aquí con el dedo",
+    drawClear: "Borrar",
     acceptLabel:
       "He leído y acepto, en nombre de {maison}, las condiciones de compromiso anteriores, así como los",
     termsLink: "Términos y Condiciones",
@@ -166,7 +181,8 @@ const LABELS: Record<Lang, CommitmentLabels> = {
     submit: "Firmar y entrar",
     submitting: "Firmando…",
     errorMustAccept: "Acepta las condiciones de compromiso para continuar.",
-    errorMustSign: "Escribe tu nombre completo como firma.",
+    errorMustSign: "Escribe tu nombre completo.",
+    errorMustDraw: "Firma en el recuadro con el dedo.",
     errorGeneric: "Ocurrió un error. Inténtalo de nuevo.",
     signedBy: "Firmado por",
     dateWord: "Fecha",

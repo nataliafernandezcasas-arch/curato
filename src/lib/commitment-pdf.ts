@@ -39,6 +39,8 @@ async function asset(nombre: string): Promise<Buffer> {
 export type CommitmentPdfInput = {
   maisonName: string;
   signatory: string;
+  /** La firma trazada a mano, PNG en data URL. Va encima de la línea de «Signé par». */
+  signaturePng?: string | null;
   acceptedAtIso: string;
   /** Lo pequeño en capitales encima del título: «Conditions d'engagement». */
   eyebrow: string;
@@ -169,6 +171,18 @@ export async function buildCommitmentPdf(input: CommitmentPdfInput): Promise<str
     [input.labels.signedBy, input.signatory],
     [input.labels.date, fecha],
   ];
+  if (input.signaturePng?.startsWith("data:image/png;base64,")) {
+    try {
+      const img = await doc.embedPng(Buffer.from(input.signaturePng.split(",")[1], "base64"));
+      const alto = 42;
+      const ancho = Math.min(col * 0.55, (img.width / img.height) * alto);
+      // A la derecha de la columna «Signé par», posada sobre la línea: no empuja
+      // nada hacia abajo, que la página va justa con el pie.
+      page.drawImage(img, { x: M + col - ancho, y: H - top - 31, width: ancho, height: alto });
+    } catch {
+      // Una firma ilegible no impide el PDF: queda el nombre.
+    }
+  }
   firma.forEach(([etiqueta, valor], j) => {
     const x = M + j * (col + HUECO);
     capitales(etiqueta, x, top, 8.25);
