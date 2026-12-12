@@ -5,6 +5,8 @@ import { Photo } from "@/components/member/motion";
 import { Row } from "@/components/member/row";
 import { translations, type Lang } from "@/lib/i18n/translations";
 import { pickLang } from "@/lib/i18n/pick-lang";
+import { Estrellas } from "@/components/member/estrellas";
+import type { Puntuacion } from "@/lib/puntuacion";
 
 /** Lo que enseña la tarjeta de una casa. */
 export type CasaTarjeta = {
@@ -56,7 +58,18 @@ export function esNueva(signedAt: string | null): boolean {
  * dirección. La misma en Adresses y en Mes visites, para que una visita se
  * reconozca por la casa y no por una fila de texto.
  */
-export function TarjetaCasa({ casa, lang, href }: { casa: CasaTarjeta; lang: Lang; href?: string }) {
+export function TarjetaCasa({
+  casa,
+  lang,
+  href,
+  puntuacion,
+}: {
+  casa: CasaTarjeta;
+  lang: Lang;
+  href?: string;
+  /** La media de estrellas que le dieron los storytellers: solo la ven ellos. */
+  puntuacion?: Puntuacion | null;
+}) {
   const t = translations[lang].dashboard;
   const label = etiquetaDeCategoria(casa.category_id, lang);
   const cuerpo = (
@@ -89,6 +102,7 @@ export function TarjetaCasa({ casa, lang, href }: { casa: CasaTarjeta; lang: Lan
         <p className="mt-etiqueta text-legende text-text-secondary">
           {label}
           {casa.offer_eur && casa.arrondissement ? ` · Paris ${casa.arrondissement}` : ""}
+          {puntuacion && puntuacion.n > 0 && <Estrellas p={puntuacion} lang={lang} className="ml-fila align-middle" />}
           {esNueva(casa.signed_at) && (
             <span className="ml-fila text-capitale uppercase tracking-capitale text-accent">{t.badgeNew}</span>
           )}

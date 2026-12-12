@@ -18,6 +18,8 @@ import MaisonContenus from "./maison-contenus";
 import MaisonDemandes from "./maison-demandes";
 import { DossierPane } from "./storyteller-dossier";
 import type { Dossier } from "@/lib/storyteller-dossier";
+import { Estrellas } from "@/components/member/estrellas";
+import type { Puntuacion } from "@/lib/puntuacion";
 import { Retrato } from "@/components/member/retrato";
 
 // Category UUID (migration 009) → translation key in the `dashboard` section.
@@ -55,6 +57,7 @@ type RosterItem = {
   bio: string | null;
   avgReach: number | null;
   posts3: { url: string | null; thumbnail: string | null }[];
+  puntuacion?: Puntuacion | null;
 };
 
 // Initials for the monogram fallback when a creator has no Phyllo photo.
@@ -289,6 +292,8 @@ function MaisonDashboard() {
                           @{c.handle}
                         </a>
                       )}
+                      {/* La media que le dieron las casas: solo la ven las casas. */}
+                      <Estrellas p={c.puntuacion} lang={lang} className="mt-etiqueta flex" />
                       </div>
                     </div>
                     <div className="shrink-0 sm:w-40">

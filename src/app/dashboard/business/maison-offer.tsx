@@ -8,6 +8,7 @@ import { Button } from "@/components/member/button";
 import { Toast, useToast } from "@/components/member/toast";
 import { Lang } from "@/lib/i18n/translations";
 import { createClient } from "@/lib/supabase/client";
+import { CATEGORIA, rangoDe } from "@/lib/oferta";
 
 type T = Record<string, string>;
 type Window = { day: number; start: string; end: string };
@@ -104,8 +105,8 @@ const OFERTA: Record<Lang, {
 // franjas por día, o por fechas, como un hotel.
 type Agenda = { modo: "horaires" | "dates"; llegadas: number[]; minNoches: number; maxNoches: number };
 const AGENDA: Record<Lang, {
-  horaires: string;
-  dates: string;
+  categoria: string;
+  categorias: Record<string, string>;
   horairesHint: string;
   datesHint: string;
   addService: string;
@@ -118,10 +119,10 @@ const AGENDA: Record<Lang, {
   notSaved: string;
 }> = {
   fr: {
-    horaires: "Par horaires",
-    dates: "Par dates",
-    horairesHint: "Restaurants, spas, beauté : une ou plusieurs plages par jour, par exemple deux services. Une plage, c'est le moment où un storyteller peut arriver : il choisit son heure d'arrivée entre le début et la fin. La fin est la dernière heure d'arrivée possible, pas l'heure à laquelle il doit partir : il reste le temps d'un repas ou d'un soin, comme n'importe quel client.",
-    datesHint: "Hôtels : sans horaires. Les jours où l'on peut arriver et le nombre de nuits ; fermez les dates complètes plus bas.",
+    categoria: "Votre catégorie",
+    categorias: { [CATEGORIA.gastronomia]: "Restaurant", [CATEGORIA.hotel]: "Hôtel", [CATEGORIA.wellness]: "Bien-être", [CATEGORIA.belleza]: "Beauté" },
+    horairesHint: "Par horaires : une ou plusieurs plages par jour, par exemple deux services. Une plage, c'est le moment où un storyteller peut arriver : il choisit son heure d'arrivée entre le début et la fin. La fin est la dernière heure d'arrivée possible, pas l'heure à laquelle il doit partir : il reste le temps d'un repas ou d'un soin, comme n'importe quel client.",
+    datesHint: "Par jours, sans horaires. Les jours où l'on peut arriver et le nombre de nuits ; fermez les dates complètes plus bas.",
     addService: "Ajouter une plage",
     removeService: "Retirer cette plage",
     arrivals: "Jours d'arrivée",
@@ -132,10 +133,10 @@ const AGENDA: Record<Lang, {
     notSaved: "Le type d'agenda n'a pas été enregistré. Le reste, si.",
   },
   en: {
-    horaires: "By time",
-    dates: "By dates",
-    horairesHint: "Restaurants, spas, beauty: one or more windows a day, for example two services. A window is when a storyteller can arrive: they pick their arrival time between its start and its end. The end is the latest possible arrival, not the time they have to leave: they stay for a meal or a treatment, like any guest.",
-    datesHint: "Hotels: no times. The days guests can arrive and the number of nights; close full dates below.",
+    categoria: "Your category",
+    categorias: { [CATEGORIA.gastronomia]: "Restaurant", [CATEGORIA.hotel]: "Hotel", [CATEGORIA.wellness]: "Wellness", [CATEGORIA.belleza]: "Beauty" },
+    horairesHint: "By time: one or more windows a day, for example two services. A window is when a storyteller can arrive: they pick their arrival time between its start and its end. The end is the latest possible arrival, not the time they have to leave: they stay for a meal or a treatment, like any guest.",
+    datesHint: "By day, no times. The days guests can arrive and the number of nights; close full dates below.",
     addService: "Add a window",
     removeService: "Remove this window",
     arrivals: "Arrival days",
@@ -146,10 +147,10 @@ const AGENDA: Record<Lang, {
     notSaved: "The type of schedule wasn't saved. Everything else was.",
   },
   es: {
-    horaires: "Por horas",
-    dates: "Por fechas",
-    horairesHint: "Restaurantes, spas, belleza: una o varias franjas por día, por ejemplo dos servicios. Una franja es el momento en que un storyteller puede llegar: elige su hora de llegada entre el inicio y el final. El final es la última hora de llegada posible, no la hora a la que tiene que irse: se queda lo que dura una comida o un tratamiento, como cualquier cliente.",
-    datesHint: "Hoteles: sin horas. Los días en que se puede llegar y el número de noches; cierra las fechas completas más abajo.",
+    categoria: "Tu categoría",
+    categorias: { [CATEGORIA.gastronomia]: "Restaurante", [CATEGORIA.hotel]: "Hotel", [CATEGORIA.wellness]: "Bienestar", [CATEGORIA.belleza]: "Belleza" },
+    horairesHint: "Por horas: una o varias franjas por día, por ejemplo dos servicios. Una franja es el momento en que un storyteller puede llegar: elige su hora de llegada entre el inicio y el final. El final es la última hora de llegada posible, no la hora a la que tiene que irse: se queda lo que dura una comida o un tratamiento, como cualquier cliente.",
+    datesHint: "Por días, sin horas. Los días en que se puede llegar y el número de noches; cierra las fechas completas más abajo.",
     addService: "Añadir una franja",
     removeService: "Quitar esta franja",
     arrivals: "Días de llegada",
@@ -205,6 +206,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
   const [services, setServices] = useState<Service[]>([]);
   const [oferta, setOferta] = useState("");
   const [rango, setRango] = useState<{ min: number; max: number } | null>(null);
+  const [categoria, setCategoria] = useState<string | null>(null);
   const [menuUrls, setMenuUrls] = useState<string[]>([]);
   const [nota, setNota] = useState("");
   const [loading, setLoading] = useState(true);
@@ -230,6 +232,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
         setServices(d.services ?? []);
         setOferta(d.offerEur ? String(d.offerEur) : "");
         setRango(d.offerRange ?? null);
+        setCategoria(d.categoryId ?? null);
         setMenuUrls(d.menuUrls ?? []);
         setNota(d.note ?? "");
       })
@@ -295,6 +298,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
         body: JSON.stringify({
           availability,
           agenda,
+          ...(categoria ? { categoryId: categoria } : {}),
           blockedSlots: blocked,
           services: services.filter((s) => s.name.trim()),
           offerEur: oferta ? Number(oferta) : null,
@@ -435,19 +439,27 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
         <p className={`${labelCls} mb-1`}>{t.offerAvailability}</p>
         <p className="font-serif text-legende font-light text-text-secondary mb-5">{t.offerAvailabilityHint}</p>
 
-        <div role="radiogroup" className="mb-fila grid grid-cols-2 gap-bloque rounded-full border border-border p-1">
-          {(["horaires", "dates"] as const).map((modo) => (
+        {/* La casa elige su categoría y eso decide cómo se reserva (Natalia,
+            2026-12-12): un hotel por días; un restaurante, un spa o un salón,
+            por horas. Y el rango de la oferta. */}
+        <p className={`${labelCls} mb-bloque`}>{ta.categoria}</p>
+        <div role="radiogroup" aria-label={ta.categoria} className="mb-fila grid grid-cols-2 gap-bloque">
+          {[CATEGORIA.gastronomia, CATEGORIA.hotel, CATEGORIA.wellness, CATEGORIA.belleza].map((id) => (
             <button
-              key={modo}
+              key={id}
               type="button"
               role="radio"
-              aria-checked={agenda.modo === modo}
-              onClick={() => setAgenda((a) => ({ ...a, modo }))}
-              className={`min-h-11 rounded-full text-capitale uppercase tracking-capitale transition-colors duration-200 ease-curato ${
-                agenda.modo === modo ? "bg-accent text-surface" : "text-text-secondary hover:text-accent"
+              aria-checked={categoria === id}
+              onClick={() => {
+                setCategoria(id);
+                setRango(rangoDe(id));
+                setAgenda((a) => ({ ...a, modo: id === CATEGORIA.hotel ? "dates" : "horaires" }));
+              }}
+              className={`min-h-11 rounded-full border text-capitale uppercase tracking-capitale transition-colors duration-200 ease-curato ${
+                categoria === id ? "border-accent bg-accent text-surface" : "border-border text-text-secondary hover:text-accent"
               }`}
             >
-              {ta[modo]}
+              {ta.categorias[id]}
             </button>
           ))}
         </div>

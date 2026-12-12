@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { filtroDeCasa } from "@/lib/casa";
 import { finDeExclusividad } from "@/lib/derechos";
+import type { CifrasStory } from "@/lib/validacion";
 
 const BUCKET = "content-proofs";
 // Un año de visitas: más atrás, las fotos ya no son de la casa desde hace mucho.
@@ -37,7 +38,7 @@ export async function GET() {
     desde.setMonth(desde.getMonth() - MESES);
     const { data: filas } = await admin
       .from("reservations")
-      .select("id, creator_id, slot_start, visited_at, content_uploaded_at, content_photo_paths, content_rights_expires_at")
+      .select("id, creator_id, slot_start, visited_at, content_uploaded_at, content_photo_paths, content_rights_expires_at, reach_stories")
       .eq("venue_id", maison.id)
       .eq("status", "completed")
       .gte("slot_start", desde.toISOString())
@@ -58,7 +59,11 @@ export async function GET() {
         const vigente = caduca ? new Date(caduca).getTime() > ahora : false;
         const paths = (r.content_photo_paths as string[] | null) ?? [];
         const base = (c?.handle || c?.full_name || "curato").replace(/[^\w-]+/g, "-");
-        const fotos: { url: string; download: string }[] = [];
+        // Las cifras de cada story, por la ruta de su foto (migración 048).
+        const cifrasDe = new Map(
+          (((r as { reach_stories?: unknown }).reach_stories as CifrasStory[] | null) ?? []).map((x) => [x.path, x])
+        );
+        const fotos: { url: string; download: string; cifras: { views: number | null; accounts: number | null; interactions: number | null } | null }[] = [];
         if (vigente) {
           let n = 0;
           for (const path of paths) {
@@ -68,7 +73,13 @@ export async function GET() {
               admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60),
               admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60, { download: `${base}-${n}.${ext}` }),
             ]);
-            if (ver.data?.signedUrl && bajar.data?.signedUrl) fotos.push({ url: ver.data.signedUrl, download: bajar.data.signedUrl });
+            const c = cifrasDe.get(path);
+            if (ver.data?.signedUrl && bajar.data?.signedUrl)
+              fotos.push({
+                url: ver.data.signedUrl,
+                download: bajar.data.signedUrl,
+                cifras: c ? { views: c.views, accounts: c.accounts, interactions: c.interactions } : null,
+              });
           }
         }
         return {

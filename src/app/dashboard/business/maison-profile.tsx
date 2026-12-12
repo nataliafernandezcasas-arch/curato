@@ -361,7 +361,7 @@ export default function MaisonProfile({ t, lang }: { t: T; lang: Lang }) {
             )}
 
             {previewDesc && (
-              <p className="font-serif text-sous-titre font-light text-text-primary leading-relaxed max-w-[720px] mb-10">
+              <p className="mb-10 max-w-[60ch] text-corps leading-relaxed text-text-secondary">
                 {previewDesc}
               </p>
             )}

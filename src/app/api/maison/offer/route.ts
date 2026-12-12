@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { filtroDeCasa } from "@/lib/casa";
-import { enRango, rangoDe } from "@/lib/oferta";
+import { CATEGORIA, enRango, rangoDe } from "@/lib/oferta";
 import { agendaDe } from "@/lib/agenda";
 
 const BUCKET = "maison-menus";
@@ -55,6 +55,7 @@ export async function GET() {
       agenda: agendaDe(await agendaGuardada(admin, m.id), m.category_id as string | null),
       // Entre cuánto y cuánto puede ofrecer, según su categoría.
       offerRange: rangoDe(m.category_id as string | null),
+      categoryId: (m.category_id as string | null) ?? null,
       menuUrls: m.menu_urls ?? [],
       note: await notaDe(admin, m.id),
     });
@@ -73,6 +74,17 @@ export async function PATCH(request: NextRequest) {
     const admin = createAdminClient();
     const m = await getMaison(admin, user.id, user.email || "");
     if (!m) return NextResponse.json({ error: "Accès réservé aux maisons." }, { status: 403 });
+
+    // La categoría la elige la casa y decide cómo se reserva (por horas o
+    // por días) y el rango de su oferta: va primero, lo demás se valida con ella.
+    let categoria = m.category_id as string | null;
+    if (typeof body.categoryId === "string" && (Object.values(CATEGORIA) as string[]).includes(body.categoryId)) {
+      if (body.categoryId !== categoria) {
+        const { error } = await admin.from("comercios").update({ category_id: body.categoryId }).eq("id", m.id);
+        if (error) return NextResponse.json({ error: "categoria" }, { status: 400 });
+        categoria = body.categoryId;
+      }
+    }
 
     const update: Record<string, unknown> = {};
     if (Array.isArray(body.availability)) {
@@ -107,7 +119,7 @@ export async function PATCH(request: NextRequest) {
     }
     // La agenda va aparte: si la migración 044 aún no está, lo demás se guarda.
     if (body.agenda && typeof body.agenda === "object") {
-      const agenda = agendaDe(body.agenda, m.category_id as string | null);
+      const agenda = agendaDe(body.agenda, categoria);
       const { error } = await admin.from("comercios").update({ agenda }).eq("id", m.id);
       if (error) errores.push("agenda");
     }
@@ -119,7 +131,7 @@ export async function PATCH(request: NextRequest) {
     // El importe va aparte: si la migración 043 aún no está, lo demás se guarda.
     let rango: { min: number; max: number } | null = null;
     if ("offerEur" in body) {
-      const r = rangoDe(m.category_id as string | null);
+      const r = rangoDe(categoria);
       const n = Number(body.offerEur);
       if (body.offerEur !== null && !enRango(n, r)) {
         errores.push("range");

@@ -18,6 +18,8 @@ import { filtroDeUsuario } from "@/lib/identidad";
 import { TarjetaCasa, esNueva, etiquetaDeCategoria } from "@/components/member/tarjeta-casa";
 import { Buscador, SelectorDeCategoria, SelectorDeCiudad, plano, type Ciudad } from "./buscador";
 import Link from "next/link";
+import { Estrellas } from "@/components/member/estrellas";
+import type { Puntuacion } from "@/lib/puntuacion";
 import type { Lang } from "@/lib/i18n/translations";
 
 // El buscador y la fila de las nuevas.
@@ -159,6 +161,16 @@ export default function InfluencerDashboard() {
       setProfileLoading(false);
     }
     loadProfile();
+  }, []);
+
+  // La media de estrellas de cada casa (Natalia, 2026-12-12): solo la ven
+  // los storytellers.
+  const [estrellas, setEstrellas] = useState<Record<string, Puntuacion>>({});
+  useEffect(() => {
+    fetch("/api/storyteller/puntuaciones")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { puntuaciones?: Record<string, Puntuacion> } | null) => setEstrellas(d?.puntuaciones ?? {}))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -431,6 +443,7 @@ export default function InfluencerDashboard() {
                           {m.offer_eur && etiquetaDeCategoria(m.category_id, lang) ? " · " : ""}
                           {etiquetaDeCategoria(m.category_id, lang)}
                         </p>
+                        <Estrellas p={estrellas[m.id]} lang={lang} className="mt-etiqueta" />
                       </div>
                     </Link>
                   ))}
@@ -467,7 +480,7 @@ export default function InfluencerDashboard() {
                   {filteredMaisons.map((maison, i) => {
                     return (
                       <Rise key={maison.id} index={i}>
-                        <TarjetaCasa casa={maison} lang={lang} href={`/dashboard/storyteller/maison/${maison.id}`} />
+                        <TarjetaCasa casa={maison} lang={lang} href={`/dashboard/storyteller/maison/${maison.id}`} puntuacion={estrellas[maison.id]} />
                       </Rise>
                     );
                   })}
