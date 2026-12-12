@@ -205,7 +205,7 @@ export async function PATCH(request: NextRequest) {
             .filter((v, i, arr) => arr.findIndex((w) => typeof w === "string" && typeof v === "string" && mismaPropia(w, v)) === i)
         : null;
       if (!subjects || subjects.length > SUBJECT_MAX || !subjects.every(esTema)) {
-        return NextResponse.json({ error: "Deux au plus." }, { status: 400 });
+        return NextResponse.json({ error: "Catégories invalides." }, { status: 400 });
       }
       const { error: e } =
         subjects.length === 0

@@ -1,6 +1,7 @@
 import { ArrowLeft, LogOut, QrCode, ShieldCheck, UserPlus } from "iconoir-react";
 import { AdminFila, AdminGrupo, AdminTitulo } from "../fila";
 import AdminLangSwitcher from "../lang-switcher";
+import { AvisoPrueba } from "./aviso-prueba";
 
 const I = { width: 20, height: 20, strokeWidth: 1.15 };
 
@@ -16,6 +17,7 @@ export default function AdminOutilsPage() {
         <AdminFila href="/admin/nuevo" icono={<UserPlus {...I} />} label="Nouveau membre" detalle="Storyteller, maison ou recruiter" />
         <AdminFila href="/admin/qr" icono={<QrCode {...I} />} label="Invitation QR" />
         <AdminFila href="/admin/administradores" icono={<ShieldCheck {...I} />} label="Administrateurs" />
+        <AvisoPrueba />
       </AdminGrupo>
 
       <AdminGrupo titulo="Compte">

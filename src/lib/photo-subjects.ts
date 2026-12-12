@@ -9,10 +9,11 @@ import type { Lang } from "@/lib/i18n/translations";
  * creator_survey_responses con question_slug "content_type", así que el
  * cuestionario, la 16b, el roster y el dossier leen y escriben lo mismo.
  *
- * Dos al más: con seis marcadas, la casa no sabe qué hace nadie.
+ * Sin máximo (Natalia, 2026-12-12: "los creadores pueden poner todos los que
+ * quieran"). El tope de 30 solo frena un envío absurdo, nadie lo ve.
  */
 export const SUBJECT_QUESTION = "content_type";
-export const SUBJECT_MAX = 2;
+export const SUBJECT_MAX = 30;
 
 export const SUBJECTS = [
   { slug: "tables", fr: "Tables et cuisines", en: "Tables and kitchens", es: "Mesas y cocinas" },
