@@ -75,7 +75,7 @@ export default function CreatorEditForm({ email, initial }: { email: string; ini
     );
   }
 
-  const field = "w-full px-4 py-3 border border-white/15 bg-black/40 text-white font-serif text-corps focus:outline-none focus:border-champagne/40 transition-colors";
+  const field = "w-full px-4 py-3 caja-cristal rounded-[20px] text-white font-serif text-corps focus:outline-none focus:border-champagne/40 transition-colors";
   const label = "block font-serif text-capitale tracking-[0.25em] uppercase text-white/40 mb-2";
 
   return (

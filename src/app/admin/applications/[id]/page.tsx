@@ -170,7 +170,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
 
       {/* Le regard */}
       {app.photo_style && (
-        <div className="border border-white/10 bg-white/5 p-8 mb-10">
+        <div className="caja-cristal rounded-[20px] p-8 mb-10">
           <p className="font-serif text-capitale tracking-[0.3em] uppercase text-champagne/40 mb-4">Su mirada</p>
           <p className="font-serif text-corps font-light text-white/70 leading-relaxed">{app.photo_style}</p>
         </div>
@@ -178,7 +178,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
 
       {/* Message */}
       {app.message && (
-        <div className="border border-white/10 bg-white/5 p-8 mb-10">
+        <div className="caja-cristal rounded-[20px] p-8 mb-10">
           <p className="font-serif text-capitale tracking-[0.3em] uppercase text-champagne/40 mb-4">Mensaje</p>
           <p className="font-serif text-corps font-light text-white/70 leading-relaxed italic">&ldquo;{app.message}&rdquo;</p>
         </div>
@@ -209,7 +209,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
 
       {/* Creator profile link */}
       {app.status === "approved" && creator && (
-        <div className="mt-8 border border-white/10 bg-white/5 p-6 flex items-center justify-between flex-wrap gap-4">
+        <div className="mt-8 caja-cristal rounded-[20px] p-6 flex items-center justify-between flex-wrap gap-4">
           <div>
             <p className="font-serif text-capitale tracking-[0.3em] uppercase text-white/30 mb-2">Perfil activo</p>
             <p className="font-serif text-corps font-light text-white">@{creator.handle || app.instagram?.replace("@", "")}</p>

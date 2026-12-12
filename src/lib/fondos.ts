@@ -33,6 +33,20 @@ const PESTANAS: string[][] = [
     "/dashboard/business?billing",
   ],
   ["/dashboard/recruiter", "/dashboard/recruiter/reglages"],
+  // El admin, en el orden de su menú (Natalia, 2026-12-12).
+  [
+    "/admin/overview",
+    "/admin",
+    "/admin/suggestions",
+    "/admin/membres",
+    "/admin/creators",
+    "/admin/maisons",
+    "/admin/recruiters",
+    "/admin/outils",
+    "/admin/nuevo",
+    "/admin/qr",
+    "/admin/administradores",
+  ],
 ];
 
 /** La clave de una página: su ruta y, en la casa, la sección. */

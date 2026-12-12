@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ComingSoonToggle from "./coming-soon-toggle";
 import MaisonActions from "./maison-actions";
+import { CaretRight, MagnifyingGlass } from "@/components/member/iconos";
 
 export type MaisonItem = {
   id: string;
@@ -14,6 +15,8 @@ export type MaisonItem = {
   signatory: string;
   signedDate: string;
   comingSoon: boolean;
+  /** La firma trazada a mano (migración 060), PNG en data URL. */
+  firma?: string;
   account: "connected" | "never" | "none";
   lastSignIn: string;
   // Raw fields for the edit form.
@@ -25,122 +28,87 @@ export type MaisonItem = {
   subscriptionPlan: string;
 };
 
-type Filter = "signed" | "unsigned" | "all";
-
-const TABS: { key: Filter; label: string }[] = [
-  { key: "signed", label: "Signées" },
-  { key: "unsigned", label: "Non signées" },
-  { key: "all", label: "Toutes" },
-];
-
-// Admin maisons list with a status filter (signed / not signed / all) and a
-// search box. Typing a query searches across ALL maisons by name, overriding
-// the filter.
+/**
+ * Las casas firmadas, con un buscador (Natalia, 2026-12-12). Las no firmadas
+ * no forman parte de Curato y salen del admin. Tarjetas redondeadas y dos
+ * columnas que envuelven, para que nada se salga de un teléfono.
+ */
 export default function MaisonsList({ maisons }: { maisons: MaisonItem[] }) {
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("signed");
   const query = q.trim().toLowerCase();
-
-  const list = query
-    ? maisons.filter((m) => m.name.toLowerCase().includes(query))
-    : maisons.filter((m) =>
-        filter === "signed" ? m.isSigned : filter === "unsigned" ? !m.isSigned : true
-      );
+  const list = query ? maisons.filter((m) => `${m.name} ${m.email} ${m.place}`.toLowerCase().includes(query)) : maisons;
 
   return (
     <div>
-      <input
-        type="text"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Rechercher une maison…"
-        className="w-full max-w-[420px] px-5 py-3 mb-6 border border-white/15 bg-black/40 text-white font-serif text-corps focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-white/30"
-      />
-
-      {!query && (
-        <div className="flex gap-1 mb-8 flex-wrap">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setFilter(tab.key)}
-              className={`font-serif text-capitale tracking-[0.2em] uppercase px-4 py-2 transition-all duration-200 ${
-                filter === tab.key
-                  ? "bg-champagne text-charcoal-deep"
-                  : "text-white/55 border border-white/10 hover:border-champagne/30 hover:text-champagne"
-              }`}
-            >
-              {tab.label} · {maisons.filter((m) => (tab.key === "signed" ? m.isSigned : tab.key === "unsigned" ? !m.isSigned : true)).length}
-            </button>
-          ))}
-        </div>
-      )}
+      <label className="caja-cristal mb-rango flex min-h-12 items-center gap-bloque px-fila">
+        <MagnifyingGlass size={18} className="shrink-0 text-text-muted" />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Rechercher une maison"
+          aria-label="Rechercher une maison"
+          className="min-w-0 flex-1 bg-transparent py-bloque text-corps text-text-primary outline-none placeholder:text-text-muted"
+        />
+      </label>
 
       {list.length === 0 ? (
-        <div className="text-center py-16 border border-white/10">
-          <p className="font-serif text-corps font-light text-white/55">
-            {query
-              ? "Aucune maison trouvée."
-              : filter === "unsigned"
-              ? "Aucune maison non signée."
-              : filter === "all"
-              ? "Aucune maison."
-              : "Aucune maison signée pour le moment."}
-          </p>
-        </div>
+        <p className="caja-cristal p-rango text-center text-corps text-text-secondary">
+          {query ? "Aucune maison trouvée." : "Aucune maison signée pour le moment."}
+        </p>
       ) : (
-        <div className="space-y-4">
+        <ul className="space-y-bloque">
           {list.map((m) => (
-            <div key={m.id} className="border border-white/10 bg-black/40 p-6">
-              <div className="flex items-start justify-between flex-wrap gap-4">
+            <li key={m.id} className="caja-cristal rounded-[20px] p-fila">
+              <a href={`/admin/maisons/${m.id}`} className="flex items-center gap-fila">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-serif text-sous-titre text-text-primary">{m.name || "—"}</span>
+                  <span className="block truncate text-legende text-text-secondary">
+                    {[m.place, m.email].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <CaretRight size={18} className="shrink-0 text-text-muted" />
+              </a>
+
+              <dl className="mt-fila grid grid-cols-2 gap-x-fila gap-y-bloque border-t border-[rgba(245,239,228,0.1)] pt-fila">
                 <div>
-                  <a href={`/admin/maisons/${m.id}`} className="font-serif text-sous-titre font-light text-white underline-offset-4 hover:text-champagne hover:underline">{m.name || "—"}</a>
-                  <p className="font-serif text-legende text-white/65 mt-1">
-                    {m.email || ""}
-                    {m.place ? ` · ${m.place}` : ""}
-                  </p>
+                  <dt className="text-capitale uppercase tracking-capitale text-text-muted">Formule</dt>
+                  <dd className="text-corps text-accent">{m.planLabel}</dd>
                 </div>
+                <div>
+                  <dt className="text-capitale uppercase tracking-capitale text-text-muted">Compte</dt>
+                  <dd
+                    className={`text-corps ${
+                      m.account === "connected" ? "text-sauge-vif" : m.account === "never" ? "text-copper-vif" : "text-text-secondary"
+                    }`}
+                  >
+                    {m.account === "connected" ? "Connectée" : m.account === "never" ? "Jamais entrée" : "Pas de compte"}
+                  </dd>
+                  {m.account === "connected" && m.lastSignIn && <dd className="text-legende text-text-muted">{m.lastSignIn}</dd>}
+                </div>
+                <div>
+                  <dt className="text-capitale uppercase tracking-capitale text-text-muted">Signé par</dt>
+                  <dd className="text-corps text-text-primary">{m.signatory || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-capitale uppercase tracking-capitale text-text-muted">Date</dt>
+                  <dd className="text-corps text-text-primary">{m.signedDate}</dd>
+                </div>
+              </dl>
 
-                <div className="flex items-center gap-6 text-right">
-                  <div>
-                    <p className="font-serif text-capitale tracking-[0.25em] uppercase text-white/55">Formule</p>
-                    <p className="font-serif text-corps text-champagne">{m.planLabel}</p>
-                  </div>
-                  <div className="min-w-[110px]">
-                    <p className="font-serif text-capitale tracking-[0.25em] uppercase text-white/55">Compte</p>
-                    <p className={`font-serif text-corps ${m.account === "connected" ? "text-emerald-400" : m.account === "never" ? "text-amber-300" : "text-white/40"}`}>
-                      {m.account === "connected" ? "Connectée" : m.account === "never" ? "Jamais entrée" : "Pas de compte"}
-                    </p>
-                    {m.account === "connected" && m.lastSignIn && <p className="font-serif text-capitale text-white/30 mt-0.5">{m.lastSignIn}</p>}
-                  </div>
-                  <div className="min-w-[110px]">
-                    <p className="font-serif text-capitale tracking-[0.25em] uppercase text-white/55">Engagement</p>
-                    <p className={`font-serif text-corps ${m.isSigned ? "text-emerald-400" : "text-white/45"}`}>
-                      {m.isSigned ? "Signé" : "Non signé"}
-                    </p>
-                  </div>
-                  <div className="self-center">
-                    <ComingSoonToggle id={m.id} initial={m.comingSoon} />
-                  </div>
-                </div>
-              </div>
-
-              {m.isSigned && (
-                <div className="mt-5 pt-4 border-t border-white/15 flex flex-wrap gap-x-10 gap-y-2">
-                  <div>
-                    <p className="font-serif text-capitale tracking-[0.25em] uppercase text-champagne/70 mb-1">Signé par</p>
-                    <p className="font-serif text-corps text-white/85">{m.signatory || "—"}</p>
-                  </div>
-                  <div>
-                    <p className="font-serif text-capitale tracking-[0.25em] uppercase text-champagne/70 mb-1">Date</p>
-                    <p className="font-serif text-corps text-white/85">{m.signedDate}</p>
-                  </div>
-                </div>
+              {m.firma && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={m.firma} alt={`Signature de ${m.signatory || m.name}`} className="mt-fila h-12 w-auto opacity-90" />
               )}
 
+              <div className="mt-fila">
+                <ComingSoonToggle id={m.id} initial={m.comingSoon} />
+              </div>
+
               <MaisonActions m={m} />
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

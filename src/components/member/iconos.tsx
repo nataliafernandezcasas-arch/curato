@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType, SVGProps } from "react";
-import { Calendar, ChatLines, CreditCard, Home, MailIn, Shop, StatsUpSquare, User, Group, Book, ScanQrCode } from "iconoir-react";
+import { Calendar, ChatLines, ControlSlider, CreditCard, Home, MailIn, Shop, StatsUpSquare, User, Group, Book, ScanQrCode } from "iconoir-react";
 import {
   ArrowLeft as IArrowLeft,
   ArrowRight as IArrowRight,
@@ -61,6 +61,10 @@ export const ICONOS_NAV = {
   storytellers: Group,
   carnet: Book,
   factures: CreditCard,
+  // La barra del admin (Natalia, 2026-12-12: opción C con los reglajes de la B).
+  miembros: Group,
+  actividad: MailIn,
+  herramientas: ControlSlider,
 } as const;
 
 export type IconoNav = keyof typeof ICONOS_NAV;

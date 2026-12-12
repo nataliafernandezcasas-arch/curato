@@ -72,7 +72,7 @@ export default function Administradores({ lista }: { lista: Persona[] }) {
         ))}
       </ul>
 
-      <form onSubmit={anadir} className="border border-white/10 bg-white/5 p-6">
+      <form onSubmit={anadir} className="caja-cristal rounded-[20px] p-6">
         <p className="mb-2 font-serif text-capitale uppercase tracking-[0.35em] text-champagne/50">Ajouter un administrateur</p>
         <p className="mb-4 font-serif text-legende text-white/50">
           Avec son email. S&apos;il n&apos;a pas encore de compte Curato, il est créé et il reçoit un email pour choisir son mot de passe.
@@ -83,7 +83,7 @@ export default function Administradores({ lista }: { lista: Persona[] }) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="prenom.nom@curatocollective.com"
           required
-          className="w-full border border-white/15 bg-black/40 px-4 py-3 font-serif text-corps text-white outline-none focus:border-champagne/40"
+          className="w-full caja-cristal rounded-[20px] px-4 py-3 font-serif text-corps text-white outline-none focus:border-champagne/40"
         />
         <button
           type="submit"

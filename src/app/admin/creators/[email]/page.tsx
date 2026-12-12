@@ -9,6 +9,7 @@ import CreatorRosterToggle from "./roster-toggle";
 import { buildDossiers } from "@/lib/storyteller-dossier";
 import { DossierInline } from "@/app/dashboard/business/storyteller-dossier";
 import AccionesDeCuenta from "../../acciones-de-cuenta";
+import { Candidatura } from "./candidatura";
 
 export const dynamic = "force-dynamic";
 
@@ -176,7 +177,7 @@ export default async function CreatorAdminProfile({ params }: { params: Promise<
       </Link>
 
       {/* Hero card */}
-      <div className="border border-white/10 bg-white/5 p-8 md:p-10 mb-8">
+      <div className="caja-cristal rounded-[20px] p-8 md:p-10 mb-8">
         <div className="flex items-start justify-between flex-wrap gap-6 mb-6">
           <div className="flex items-start gap-5">
             {/* Instagram profile photo (Phyllo) — falls back to initials */}
@@ -284,7 +285,7 @@ export default async function CreatorAdminProfile({ params }: { params: Promise<
       </div>
 
       {/* Où en est-elle : chaque étape de l'entrée, faite ou pas. */}
-      <div className="border border-white/10 bg-white/5 p-6 md:p-8 mb-10">
+      <div className="caja-cristal rounded-[20px] p-6 md:p-8 mb-10">
         <p className="font-serif text-capitale tracking-[0.35em] uppercase text-champagne/40 mb-5">Parcours et connexions</p>
         <ul className="divide-y divide-white/8">
           {etapas.map((e) => (
@@ -306,8 +307,11 @@ export default async function CreatorAdminProfile({ params }: { params: Promise<
         </div>
       )}
 
+      {/* Lo que envió al candidatar (Natalia, 2026-12-12). */}
+      {creator.email && <Candidatura supabase={supabase} email={creator.email} />}
+
       {/* Ses réponses au questionnaire. */}
-      <div className="border border-white/10 bg-white/5 p-6 md:p-8 mb-10">
+      <div className="caja-cristal rounded-[20px] p-6 md:p-8 mb-10">
         <p className="font-serif text-capitale tracking-[0.35em] uppercase text-champagne/40 mb-5">Questionnaire</p>
         {encuesta.length === 0 ? (
           <p className="font-serif text-corps text-white/35">Pas encore répondu.</p>
@@ -324,7 +328,7 @@ export default async function CreatorAdminProfile({ params }: { params: Promise<
       </div>
 
       {/* Instagram · Phyllo */}
-      <div className="border border-white/10 bg-white/5 p-6 md:p-8 mb-10">
+      <div className="caja-cristal rounded-[20px] p-6 md:p-8 mb-10">
         <p className="font-serif text-capitale tracking-[0.35em] uppercase text-champagne/40 mb-5">Instagram · Phyllo</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div>

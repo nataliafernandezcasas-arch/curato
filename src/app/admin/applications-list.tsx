@@ -44,7 +44,7 @@ function StatusBadge({ status, t, espera }: { status: string; t: { [K in keyof t
     waitlist: espera,
   };
   return (
-    <span className={`inline-block font-serif text-capitale tracking-[0.25em] uppercase border px-2.5 py-1 ${styles[status] ?? styles.pending}`}>
+    <span className={`inline-block rounded-full font-serif text-capitale tracking-[0.2em] uppercase border px-3 py-1 ${styles[status] ?? styles.pending}`}>
       {labels[status] ?? status}
     </span>
   );
@@ -97,41 +97,39 @@ export default function ApplicationsList({ initial }: { initial: Application[] }
   return (
     <div>
       {/* Header */}
-      <div className="mb-12">
-        <p className="font-serif text-capitale tracking-[0.35em] uppercase text-champagne/50 mb-4">
+      <div className="mb-rango">
+        <p className="mb-bloque text-capitale uppercase tracking-capitale text-accent">
           {t.pageLabel}
         </p>
-        <h1 className="font-serif text-grande sm:text-cifra font-light tracking-[0.2em] sm:tracking-[0.28em] uppercase text-white break-words">
+        <h1 className="break-words text-titre uppercase tracking-titre text-text-primary">
           {t.pageTitle}
         </h1>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-10">
+      {/* Las tres cifras en una sola tarjeta redondeada, como el resto de la
+          app (Natalia, 2026-12-12). */}
+      <div className="caja-cristal mb-rango grid grid-cols-3 divide-x divide-[rgba(245,239,228,0.1)] rounded-[20px] py-fila">
         {[
           { key: "total", label: t.statTotal, value: counts.all },
           { key: "pending", label: t.statPending, value: counts.pending },
           { key: "approved", label: t.statApproved, value: counts.approved },
         ].map((s) => (
-          <div key={s.key} className="min-w-0 bg-white/8 backdrop-blur-sm border border-white/10 px-3 py-4 sm:px-8 sm:py-6">
-            {/* En el teléfono, menos espaciado entre letras: «PENDIENTES» se salía de la caja. */}
-            <p className="font-serif text-capitale sm:text-capitale tracking-[0.12em] sm:tracking-[0.35em] uppercase text-champagne/50 mb-2 break-words">{s.label}</p>
-            <p className="font-serif text-grande font-light text-white">{s.value}</p>
+          <div key={s.key} className="min-w-0 px-3 text-center">
+            <p className="font-serif text-grande font-light text-text-primary">{s.value}</p>
+            <p className="break-words text-capitale uppercase tracking-[0.12em] text-text-muted">{s.label}</p>
           </div>
         ))}
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-6 mb-8 border-b border-white/10 overflow-x-auto">
+      <div className="-mx-pagina mb-rango flex gap-bloque overflow-x-auto px-pagina pb-1">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`shrink-0 whitespace-nowrap font-serif text-legende tracking-wider pb-3 transition-colors border-b-2 -mb-px ${
-              tab === t.key
-                ? "text-white border-champagne"
-                : "text-white/35 border-transparent hover:text-white/60"
-            }`}
+            aria-current={tab === t.key ? "true" : undefined}
+            className="filtro-cristal shrink-0 whitespace-nowrap text-capitale uppercase tracking-capitale"
           >
             {t.label}
             <span className="ml-2 text-capitale opacity-60">{t.count}</span>
@@ -155,14 +153,14 @@ export default function ApplicationsList({ initial }: { initial: Application[] }
               <Link
                 key={app.id}
                 href={`/admin/applications/${app.id}`}
-                className="block overflow-hidden rounded-[20px] bg-white/[0.05] shadow-[inset_0_1px_0_rgba(245,239,228,0.10)] transition-colors hover:bg-white/[0.08]"
+                className="caja-cristal block overflow-hidden rounded-[20px]"
               >
                 <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-4 p-4 sm:grid-cols-[112px_minmax(0,1fr)] sm:p-5">
                   {app.photos[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={app.photos[0]} alt="" className="aspect-[4/5] w-full rounded-[14px] object-cover" />
                   ) : (
-                    <span className="flex aspect-[4/5] w-full items-center justify-center rounded-[14px] bg-white/5 font-serif text-sous-titre text-champagne">
+                    <span className="flex aspect-square w-full items-center justify-center rounded-full border border-[rgba(245,239,228,0.18)] font-serif text-sous-titre text-accent">
                       {app.name.slice(0, 1).toUpperCase()}
                     </span>
                   )}
@@ -184,7 +182,7 @@ export default function ApplicationsList({ initial }: { initial: Application[] }
                         app.cities?.length ? app.cities.join(" · ") : null,
                       ]
                         .filter(Boolean)
-                        .join(" — ")}
+                        .join(" · ")}
                     </p>
                     <p className="text-capitale text-white/30">
                       {new Date(app.created_at).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" })}

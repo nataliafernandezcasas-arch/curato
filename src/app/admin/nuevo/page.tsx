@@ -63,17 +63,19 @@ export default function AdminNuevoPage() {
     setError("");
   }
 
-  const inputClass = "w-full font-serif text-corps font-light text-white bg-white/5 border border-white/15 px-4 py-3 focus:outline-none focus:border-champagne/50 transition-colors placeholder:text-white/20";
-  const labelClass = "block font-serif text-capitale tracking-[0.3em] uppercase text-white/30 mb-2";
+  // La misma línea que los campos de la app (src/components/member/field.tsx):
+  // sin caja, una línea debajo que se enciende al escribir (Natalia, 2026-12-12).
+  const inputClass = "w-full min-w-0 border-0 border-b border-[rgba(245,239,228,0.22)] bg-transparent py-bloque text-champ font-light text-text-primary transition-colors duration-200 ease-curato outline-none placeholder:text-text-muted focus:border-accent";
+  const labelClass = "mb-bloque block text-capitale uppercase tracking-capitale text-accent";
 
   if (success) {
     return (
-      <main className="max-w-[520px] mx-auto px-5 py-14">
-        <Link href="/admin" className="inline-flex items-center gap-2 font-serif text-capitale tracking-[0.25em] uppercase text-white/30 hover:text-white transition-colors mb-10">
-          ← Admin
+      <main className="mx-auto max-w-[560px] px-pagina py-seccion">
+        <Link href="/admin/outils" className="inline-flex items-center gap-2 font-serif text-capitale tracking-[0.25em] uppercase text-white/30 hover:text-white transition-colors mb-10">
+          ← Tools
         </Link>
 
-        <div className="border border-emerald-400/20 bg-emerald-400/5 p-8">
+        <div className="caja-cristal rounded-[20px] p-rango">
           <div className="flex items-center gap-3 mb-6">
             <CheckCircle size={20} weight="fill" className="text-emerald-400 shrink-0" />
             <p className="font-serif text-legende tracking-[0.2em] uppercase text-emerald-300">
@@ -87,7 +89,7 @@ export default function AdminNuevoPage() {
           </p>
 
           {success.tempPassword ? (
-            <div className="border border-white/10 bg-white/5 p-6 mb-8">
+            <div className="caja-cristal rounded-[20px] p-6 mb-8">
               <p className="font-serif text-capitale tracking-[0.3em] uppercase text-white/25 mb-4">
                 Mot de passe temporaire
               </p>
@@ -99,7 +101,7 @@ export default function AdminNuevoPage() {
               </p>
             </div>
           ) : (
-            <div className="border border-white/10 bg-white/5 p-6 mb-8">
+            <div className="caja-cristal rounded-[20px] p-6 mb-8">
               <p className="font-serif text-legende font-light text-white/60 leading-relaxed">
                 Ce compte existait déjà : le membre garde son mot de passe habituel et retrouve ses espaces via le lien « Espaces » de son tableau de bord.
               </p>
@@ -109,12 +111,12 @@ export default function AdminNuevoPage() {
           <div className="flex items-center gap-4">
             <button
               onClick={reset}
-              className="font-serif text-legende tracking-widest uppercase text-charcoal-deep bg-champagne px-6 py-3 hover:bg-copper hover:text-white transition-all duration-300"
+              className="boton-cristal text-capitale uppercase tracking-capitale"
             >
               Nouveau membre
             </button>
             <Link
-              href="/admin"
+              href="/admin/outils"
               className="font-serif text-legende tracking-widest uppercase text-white/40 hover:text-white transition-colors"
             >
               Retour
@@ -126,36 +128,33 @@ export default function AdminNuevoPage() {
   }
 
   return (
-    <main className="max-w-[520px] mx-auto px-5 py-14">
-      <Link href="/admin" className="inline-flex items-center gap-2 font-serif text-capitale tracking-[0.25em] uppercase text-white/30 hover:text-white transition-colors mb-10">
-        ← Admin
+    <main className="mx-auto max-w-[560px] px-pagina py-seccion">
+      <Link href="/admin/outils" className="inline-flex items-center gap-2 font-serif text-capitale tracking-[0.25em] uppercase text-white/30 hover:text-white transition-colors mb-10">
+        ← Tools
       </Link>
 
       <div className="mb-10">
-        <p className="font-serif text-capitale tracking-[0.35em] uppercase text-champagne/50 mb-4">
+        <p className="mb-bloque text-capitale uppercase tracking-capitale text-accent">
           Curato · Admin · Nouveau membre
         </p>
-        <h1 className="font-serif text-cifra font-light tracking-[0.28em] uppercase text-white">
+        <h1 className="text-titre uppercase tracking-titre text-text-primary">
           Créer un compte
         </h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-rango">
 
         {/* Type selector */}
         <div>
           <p className={labelClass}>Type de membre</p>
-          <div className="grid grid-cols-3 gap-px bg-white/10">
+          <div className="flex flex-wrap gap-bloque">
             {(["creator", "maison", "recruiter"] as MemberType[]).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setType(t)}
-                className={`py-3.5 font-serif text-legende tracking-[0.2em] uppercase transition-all duration-200 ${
-                  type === t
-                    ? "bg-champagne text-charcoal-deep"
-                    : "bg-white/5 text-white/40 hover:text-white/70"
-                }`}
+                aria-current={type === t ? "true" : undefined}
+                className="filtro-cristal text-capitale uppercase tracking-capitale"
               >
                 {t === "creator" ? "Créateur" : t === "maison" ? "Maison" : "Recruiter"}
               </button>
@@ -163,7 +162,7 @@ export default function AdminNuevoPage() {
           </div>
         </div>
 
-        <div className="h-px bg-white/8" />
+        <div className="h-px bg-[rgba(245,239,228,0.1)]" />
 
         {/* Common fields */}
         <div>
@@ -198,13 +197,13 @@ export default function AdminNuevoPage() {
             <div>
               <label className={labelClass}>Handle Instagram *</label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-serif text-corps text-white/25">@</span>
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 text-champ text-text-muted">@</span>
                 <input
                   type="text"
                   required
                   value={handle}
                   onChange={(e) => setHandle(e.target.value.replace("@", ""))}
-                  className={`${inputClass} pl-8`}
+                  className={`${inputClass} pl-6`}
                   placeholder="handle"
                 />
               </div>
@@ -225,12 +224,12 @@ export default function AdminNuevoPage() {
               <div>
                 <label className={labelClass}>Crédit mensuel (€)</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-serif text-corps text-white/25">€</span>
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 text-champ text-text-muted">€</span>
                   <input
                     type="number"
                     value={credit}
                     onChange={(e) => setCredit(e.target.value)}
-                    className={`${inputClass} pl-8`}
+                    className={`${inputClass} pl-6`}
                     placeholder="300"
                     min="0"
                   />
@@ -240,17 +239,14 @@ export default function AdminNuevoPage() {
 
             <div>
               <p className={labelClass}>Langue de l&apos;email &amp; du guide</p>
-              <div className="grid grid-cols-2 gap-px bg-white/10">
+              <div className="flex flex-wrap gap-bloque">
                 {(["fr", "en"] as const).map((l) => (
                   <button
                     key={l}
                     type="button"
                     onClick={() => setLang(l)}
-                    className={`py-3 font-serif text-legende tracking-[0.25em] uppercase transition-all duration-200 ${
-                      lang === l
-                        ? "bg-champagne text-charcoal-deep"
-                        : "bg-white/5 text-white/40 hover:text-white/70"
-                    }`}
+                    aria-current={lang === l ? "true" : undefined}
+                    className="filtro-cristal text-capitale uppercase tracking-capitale"
                   >
                     {l === "fr" ? "Français" : "English"}
                   </button>
@@ -261,7 +257,7 @@ export default function AdminNuevoPage() {
         )}
 
         {error && (
-          <p className="font-serif text-legende text-red-400/80 border-l border-red-400/30 pl-4">
+          <p className="border-l-2 border-burgundy-vif pl-fila text-legende text-text-primary">
             {error}
           </p>
         )}
@@ -270,11 +266,11 @@ export default function AdminNuevoPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full font-serif text-legende tracking-[0.3em] uppercase text-charcoal-deep bg-champagne py-4 hover:bg-copper hover:text-white transition-all duration-300 disabled:opacity-40"
+            className="boton-cristal w-full text-capitale uppercase tracking-capitale disabled:opacity-40"
           >
             {loading ? "Création en cours…" : "Créer le compte et envoyer l'email"}
           </button>
-          <p className="font-serif text-capitale text-white/20 text-center mt-4">
+          <p className="mt-fila text-center text-legende text-text-secondary">
             Un email avec les identifiants sera envoyé automatiquement.
           </p>
         </div>
