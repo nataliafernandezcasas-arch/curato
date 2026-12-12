@@ -91,7 +91,7 @@ export default function ProfilPage() {
   const tp = TP[lang] ?? TP.fr;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [visits, setVisits] = useState<Visita[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [perfilFallo, setPerfilFallo] = useState(false);
   const [editando, setEditando] = useState(false);
@@ -232,42 +232,8 @@ export default function ProfilPage() {
           {sinAlcance > 0 && <p className="mt-fila text-legende text-text-muted">{tp.reachNote(sinAlcance)}</p>}
         </Section>
 
-        <Section title={t.profileHousesVisited}>
-          {loading ? (
-            <div className="space-y-bloque">
-              {[1, 2].map((i) => (
-                <div key={i} className="h-3 w-2/3 bg-border animate-pulse [animation-duration:1.6s]" />
-              ))}
-            </div>
-          ) : hechas.length === 0 ? (
-            <div className="py-respiro text-center">
-              <p className="text-corps text-text-secondary">{t.profileNoVisitsYet}</p>
-            </div>
-          ) : (
-            // Una línea por visita: la casa, y debajo la fecha y lo que alcanzó.
-            // Antes la fecha flotaba a la derecha, desalineada con el nombre.
-            <ul className="divide-y divide-[rgba(245,239,228,0.1)]">
-              {hechas.map((v) => (
-                <li key={v.id} className="py-fila">
-                  <p className="font-titulo text-sous-titre text-text-primary">{v.maison}</p>
-                  <p className="mt-1 text-legende tabular-nums text-text-secondary">
-                    {[
-                      new Date(v.slotStart).toLocaleDateString(lang, {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                        timeZone: "Europe/Paris",
-                      }),
-                      v.reach?.accounts != null ? `${cifra(v.reach.accounts)} ${tp.reachAccounts.toLowerCase()}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
+        {/* Las casas visitadas ya están en Mes visites, mes a mes (Natalia,
+            2026-12-12): aquí se repetían. */}
       </div>
 
       {editando && perfil && (
