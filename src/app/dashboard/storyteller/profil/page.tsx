@@ -14,7 +14,6 @@ import { Rise } from "@/components/member/motion";
 import {
   CaretRight,
   EnvelopeSimple,
-  GlobeSimple,
   ICONOS_NAV,
   SignOut,
   Gear,
@@ -38,8 +37,8 @@ const T: Record<
     credit: string;
     creditOf: (n: string) => string;
     account: string;
-    language: string;
     help: string;
+    ayuda: string;
     helpDetail: string;
     faq: string;
     faqDetail: string;
@@ -51,8 +50,8 @@ const T: Record<
     credit: "Crédit disponible",
     creditOf: (n) => `sur ${n} ce mois-ci`,
     account: "Compte",
-    language: "Langue",
     help: "Écrire à Curato",
+    ayuda: "Aide",
     helpDetail: "Une question, un souci : on vous répond.",
     faq: "Questions fréquentes",
     faqDetail: "Visites, crédit, stories…",
@@ -63,8 +62,8 @@ const T: Record<
     credit: "Available credit",
     creditOf: (n) => `of ${n} this month`,
     account: "Account",
-    language: "Language",
     help: "Write to Curato",
+    ayuda: "Help",
     helpDetail: "A question, a problem: we'll answer.",
     faq: "FAQ",
     faqDetail: "Visits, credit, stories…",
@@ -75,16 +74,14 @@ const T: Record<
     credit: "Crédito disponible",
     creditOf: (n) => `de ${n} este mes`,
     account: "Cuenta",
-    language: "Idioma",
     help: "Escribir a Curato",
+    ayuda: "Ayuda",
     helpDetail: "Una pregunta, un problema: te respondemos.",
     faq: "Preguntas frecuentes",
     faqDetail: "Visitas, crédito, stories…",
     switchTo: (s) => `Cambiar al espacio ${s}`,
   },
 };
-
-const IDIOMA: Record<Lang, string> = { fr: "Français", en: "English", es: "Español" };
 
 type Roles = { storyteller?: boolean; maison?: boolean; recruiter?: boolean; admin?: boolean };
 
@@ -240,14 +237,6 @@ export default function ProfilPage() {
               sobraban (Natalia, 2026-12-12). */}
           <Grupo titulo={tx.account}>
             <Fila href="/dashboard/storyteller/reglages" icono={<Gear size={18} />} label={t.navSettings} />
-            <Fila href="/dashboard/storyteller/reglages" icono={<GlobeSimple size={18} />} label={tx.language} valor={IDIOMA[lang]} />
-            <Fila href="/dashboard/storyteller/faq" icono={<Question size={18} />} label={tx.faq} detalle={tx.faqDetail} />
-            <Fila
-              href="mailto:hello@curatocollective.com"
-              icono={<EnvelopeSimple size={18} />}
-              label={tx.help}
-              detalle={tx.helpDetail}
-            />
             {roles?.maison && (
               <Fila href="/dashboard/business" icono={<ArrowsSwap size={18} />} label={tx.switchTo("Maison")} />
             )}
@@ -255,6 +244,17 @@ export default function ProfilPage() {
               <Fila href="/dashboard/recruiter" icono={<ArrowsSwap size={18} />} label={tx.switchTo("Recruiter")} />
             )}
             {roles?.admin && <Fila href="/admin" icono={<ShieldCheck width={18} height={18} strokeWidth={1.15} />} label="Admin" />}
+          </Grupo>
+
+          {/* La ayuda vive aquí y no en Réglages (Natalia, 2026-12-12). */}
+          <Grupo titulo={tx.ayuda}>
+            <Fila href="/dashboard/storyteller/faq" icono={<Question size={18} />} label={tx.faq} detalle={tx.faqDetail} />
+            <Fila
+              href="mailto:hello@curatocollective.com"
+              icono={<EnvelopeSimple size={18} />}
+              label={tx.help}
+              detalle={tx.helpDetail}
+            />
           </Grupo>
 
           <Grupo>
