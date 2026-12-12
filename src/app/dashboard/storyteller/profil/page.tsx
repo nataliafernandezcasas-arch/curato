@@ -18,6 +18,7 @@ import {
   ICONOS_NAV,
   SignOut,
   Gear,
+  Question,
   ArrowsSwap,
 } from "@/components/member/iconos";
 import { ShieldCheck } from "iconoir-react";
@@ -36,11 +37,12 @@ const T: Record<
     seeEdit: string;
     credit: string;
     creditOf: (n: string) => string;
-    activity: string;
     account: string;
     language: string;
     help: string;
     helpDetail: string;
+    faq: string;
+    faqDetail: string;
     switchTo: (s: string) => string;
   }
 > = {
@@ -48,33 +50,36 @@ const T: Record<
     seeEdit: "Voir et modifier mon profil",
     credit: "Crédit disponible",
     creditOf: (n) => `sur ${n} ce mois-ci`,
-    activity: "Au quotidien",
     account: "Compte",
     language: "Langue",
     help: "Écrire à Curato",
     helpDetail: "Une question, un souci : on vous répond.",
+    faq: "Questions fréquentes",
+    faqDetail: "Visites, crédit, stories…",
     switchTo: (s) => `Passer à l'espace ${s}`,
   },
   en: {
     seeEdit: "See and edit my profile",
     credit: "Available credit",
     creditOf: (n) => `of ${n} this month`,
-    activity: "Day to day",
     account: "Account",
     language: "Language",
     help: "Write to Curato",
     helpDetail: "A question, a problem: we'll answer.",
+    faq: "FAQ",
+    faqDetail: "Visits, credit, stories…",
     switchTo: (s) => `Switch to the ${s} space`,
   },
   es: {
     seeEdit: "Ver y editar mi perfil",
     credit: "Crédito disponible",
     creditOf: (n) => `de ${n} este mes`,
-    activity: "Día a día",
     account: "Cuenta",
     language: "Idioma",
     help: "Escribir a Curato",
     helpDetail: "Una pregunta, un problema: te respondemos.",
+    faq: "Preguntas frecuentes",
+    faqDetail: "Visitas, crédito, stories…",
     switchTo: (s) => `Cambiar al espacio ${s}`,
   },
 };
@@ -152,7 +157,6 @@ export default function ProfilPage() {
   const [dossier, setDossier] = useState<Dossier | null>(() => recordado<Dossier>("perfil-dossier") ?? null);
   const [credito, setCredito] = useState<{ mensual: number; usado: number } | null>(() => recordado("perfil-credito") ?? null);
   const [roles, setRoles] = useState<Roles | null>(() => recordado<Roles>("perfil-roles") ?? null);
-  const [mensajes, setMensajes] = useState(0);
   const [saliendo, setSaliendo] = useState(false);
 
   useEffect(() => {
@@ -168,10 +172,6 @@ export default function ProfilPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d: Roles | null) => setRoles(recordar("perfil-roles", d)))
       .catch(() => {});
-    fetch("/api/mensajes?como=creador&cifra=1", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { n: number } | null) => setMensajes(d?.n ?? 0))
-      .catch(() => {});
   }, []);
 
   async function salir() {
@@ -182,8 +182,6 @@ export default function ProfilPage() {
     router.push("/auth/sign-in");
   }
 
-  const IconoVisitas = ICONOS_NAV.visites;
-  const IconoMensajes = ICONOS_NAV.mensajes;
   const IconoPerfil = ICONOS_NAV.profil;
   const iniciales = (dossier?.name || "·")
     .replace(/^@/, "")
@@ -238,19 +236,12 @@ export default function ProfilPage() {
             </div>
           )}
 
-          <Grupo titulo={tx.activity}>
-            <Fila href="/dashboard/storyteller/visits" icono={<IconoVisitas width={18} height={18} strokeWidth={1.15} />} label={t.navVisits} />
-            <Fila
-              href="/dashboard/storyteller/mensajes"
-              icono={<IconoMensajes width={18} height={18} strokeWidth={1.15} />}
-              label={t.navMessages}
-              cifra={mensajes}
-            />
-          </Grupo>
-
+          {/* Mes visites y Messages ya están en la barra de abajo: aquí
+              sobraban (Natalia, 2026-12-12). */}
           <Grupo titulo={tx.account}>
             <Fila href="/dashboard/storyteller/reglages" icono={<Gear size={18} />} label={t.navSettings} />
             <Fila href="/dashboard/storyteller/reglages" icono={<GlobeSimple size={18} />} label={tx.language} valor={IDIOMA[lang]} />
+            <Fila href="/dashboard/storyteller/faq" icono={<Question size={18} />} label={tx.faq} detalle={tx.faqDetail} />
             <Fila
               href="mailto:hello@curatocollective.com"
               icono={<EnvelopeSimple size={18} />}
