@@ -92,7 +92,10 @@ let avisadoSinClaves = false;
  * muertos, para que quien llama los borre. Nunca lanza: un aviso perdido no
  * puede tumbar una reserva.
  */
-export async function enviarAPNs(tokens: string[], aviso: Aviso): Promise<string[]> {
+/** Lo que contestó Apple a un envío, para el botón de prueba del admin. */
+export type RespuestaApns = { canal: "produccion" | "pruebas"; estado: number; motivo: string };
+
+export async function enviarAPNs(tokens: string[], aviso: Aviso, registro?: (r: RespuestaApns) => void): Promise<string[]> {
   if (!tokens.length) return [];
   if (!apnsConfigurado()) {
     if (!avisadoSinClaves) {
@@ -120,12 +123,12 @@ export async function enviarAPNs(tokens: string[], aviso: Aviso): Promise<string
 
   const { host } = claves();
   const conTitulo = Boolean(aviso.titulo);
-  const desconocidos = await tanda(host, tokens, jwt, cuerpo, aviso.agrupar, conTitulo);
+  const desconocidos = await tanda(host, tokens, jwt, cuerpo, aviso.agrupar, conTitulo, registro);
   if (!desconocidos.length || host !== PRODUCCION) return desconocidos;
 
   // Los que el canal de verdad no reconoce pueden ser de una app instalada por
   // cable. Se vuelven a probar en el de pruebas, y solo mueren si tampoco allí.
-  return tanda(PRUEBAS, desconocidos, jwt, cuerpo, aviso.agrupar, conTitulo);
+  return tanda(PRUEBAS, desconocidos, jwt, cuerpo, aviso.agrupar, conTitulo, registro);
 }
 
 /** Una vuelta contra un canal. Devuelve los aparatos que ese canal no conoce. */
@@ -135,7 +138,8 @@ async function tanda(
   jwt: string,
   cuerpo: string,
   agrupar?: string,
-  titulo = true
+  titulo = true,
+  registro?: (r: RespuestaApns) => void
 ): Promise<string[]> {
   const { bundleId } = claves();
   const sesion = http2.connect(host);
@@ -169,9 +173,19 @@ async function tanda(
             peticion.on("data", (trozo) => (respuesta += trozo));
             peticion.on("error", (err) => {
               console.error("[curato] aviso no enviado:", err.message);
+              registro?.({ canal: host === PRUEBAS ? "pruebas" : "produccion", estado: 0, motivo: err.message });
               listo();
             });
             peticion.on("close", () => {
+              if (estado) {
+                let motivo = "";
+                try {
+                  motivo = respuesta ? (JSON.parse(respuesta) as { reason?: string }).reason ?? "" : "";
+                } catch {
+                  motivo = respuesta.slice(0, 80);
+                }
+                registro?.({ canal: host === PRUEBAS ? "pruebas" : "produccion", estado, motivo });
+              }
               // 410 es un aparato que ya no tiene la app. BadDeviceToken es un
               // aparato que este canal no conoce, que puede ser del otro.
               if (estado === 410 || (estado === 400 && respuesta.includes("BadDeviceToken"))) {

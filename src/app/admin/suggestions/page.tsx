@@ -71,7 +71,7 @@ export default async function AdminSuggestionsPage() {
           {rows.map((s) => {
             const c = s.creator_id ? creatorMap.get(s.creator_id) : null;
             return (
-              <div key={s.id} className="border border-white/10 bg-black/40 p-5">
+              <div key={s.id} className="caja-cristal rounded-[20px] p-5">
                 <div className="flex items-start justify-between gap-4 flex-wrap">
                   <div>
                     <p className="font-serif text-corps text-white">{s.venue_name}</p>

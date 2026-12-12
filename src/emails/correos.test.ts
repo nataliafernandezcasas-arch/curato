@@ -6,6 +6,7 @@ import { MaisonValidee } from "./apporteur";
 import { SeisHoras, StoriesManquantes } from "./recordatorios";
 import { CandidatureRecue, MotDePasse } from "./cuenta";
 import { AvisoDerechos } from "./maison";
+import { InformeMaison, InformeStoryteller } from "./informes";
 import { AbsenceCurato, AbsenceSignalee, CodeDeVisite, ConfirmerVenue, VisiteAnnulee } from "./asistencia";
 import {
   sendAccessCode,
@@ -68,6 +69,14 @@ const CORREOS: [string, ReactElement][] = [
   [
     "no show a Curato",
     createElement(AbsenceCurato, { storyteller: "Tereza Kovač", maisonName: "Maison Marceau", whenLabel: "jeudi 22 octobre à 19:30", ausencias: 2 }),
+  ],
+  [
+    "informe del storyteller",
+    createElement(InformeStoryteller, { firstName: "Léa", mes: "novembre 2026", visitas: 3, casas: 2, stories: 6, cuentas: "12 060" }),
+  ],
+  [
+    "informe de la casa",
+    createElement(InformeMaison, { maison: "Maison Marceau", mes: "novembre 2026", visitas: 4, garantizadas: 5, cuentas: "9 800" }),
   ],
 ];
 

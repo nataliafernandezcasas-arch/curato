@@ -55,7 +55,7 @@ export default function AccionesDeCuenta({ tipo, id, nombre }: { tipo: "storytel
   const boton = "border px-4 py-2.5 font-serif text-capitale uppercase tracking-[0.2em] transition-colors disabled:opacity-40";
 
   return (
-    <section className="mt-14 border border-white/10 bg-white/5 p-6 md:p-8">
+    <section className="mt-14 caja-cristal rounded-[20px] p-6 md:p-8">
       <p className="mb-5 font-serif text-capitale uppercase tracking-[0.35em] text-champagne/40">Compte</p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={() => setAbierta(abierta === "reiniciar" ? null : "reiniciar")} className={`${boton} border-white/20 text-white/70 hover:text-white`}>
@@ -83,7 +83,7 @@ export default function AccionesDeCuenta({ tipo, id, nombre }: { tipo: "storytel
             value={frase}
             onChange={(e) => setFrase(e.target.value)}
             autoCapitalize="characters"
-            className="mt-2 w-full max-w-[260px] border border-white/15 bg-white/5 px-3 py-2 font-serif text-corps text-white outline-none focus:border-red-300/60"
+            className="mt-2 w-full max-w-[260px] caja-cristal rounded-[20px] px-3 py-2 font-serif text-corps text-white outline-none focus:border-red-300/60"
           />
           <div>
             <button

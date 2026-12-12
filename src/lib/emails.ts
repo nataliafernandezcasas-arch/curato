@@ -74,6 +74,11 @@ async function sendEmail(
   return res.json();
 }
 
+/** Un correo cualquiera con adjuntos, para las tareas (el informe del mes). */
+export async function enviarCorreo(to: string, subject: string, email: ReactElement, attachments: Attachment[] = []) {
+  return sendEmail(to, subject, email, { attachments });
+}
+
 const PARIS = "Europe/Paris";
 const jourDe = (d: Date) => d.toLocaleDateString("fr-FR", { weekday: "long", timeZone: PARIS });
 const heureDe = (d: Date) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: PARIS });

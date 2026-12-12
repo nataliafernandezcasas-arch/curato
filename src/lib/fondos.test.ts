@@ -17,6 +17,11 @@ describe("fondo de cada página", () => {
     const f = ["/dashboard/storyteller", "/dashboard/storyteller/visits", "/dashboard/storyteller/profil"].map((p) => fondoDePagina(p));
     expect(new Set(f).size).toBe(3);
   });
+  it("dos pestañas seguidas del admin no comparten fondo", () => {
+    const orden = ["/admin/overview", "/admin", "/admin/suggestions", "/admin/creators", "/admin/maisons", "/admin/recruiters"];
+    const fondos = orden.map((p) => fondoDePagina(p));
+    for (let i = 1; i < fondos.length; i++) expect(fondos[i]).not.toBe(fondos[i - 1]);
+  });
   it("la misma página da siempre el mismo fondo, con o sin barra final", () => {
     expect(fondoDePagina("/dashboard/storyteller/visits/")).toBe(fondoDePagina("/dashboard/storyteller/visits"));
     expect(fondoDePagina("/dashboard/business", "profile")).toBe(fondoDePagina("/dashboard/business"));

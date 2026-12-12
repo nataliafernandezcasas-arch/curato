@@ -93,7 +93,7 @@ export default async function AdminLanzamientoPage() {
 
       {/* Empty state */}
       {signups.length === 0 ? (
-        <div className="border border-white/10 bg-white/5 py-16 text-center">
+        <div className="caja-cristal rounded-[20px] py-16 text-center">
           <p className="font-serif text-legende font-light text-white/30 italic">
             Aucune inscription pour le moment.
           </p>

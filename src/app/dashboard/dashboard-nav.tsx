@@ -263,7 +263,7 @@ export default function DashboardNav({
           aria-label={open ? c.close : c.menu}
           className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-accent sm:hidden"
         >
-          {open ? <Xmark width={24} height={24} strokeWidth={1.5} /> : <Menu width={24} height={24} strokeWidth={1.5} />}
+          {open ? <Xmark width={24} height={24} strokeWidth={1.15} /> : <Menu width={24} height={24} strokeWidth={1.15} />}
         </button>
         )}
 
@@ -274,7 +274,7 @@ export default function DashboardNav({
               href="/admin"
               className="flex items-center gap-1.5 font-serif text-capitale tracking-wider text-text-secondary transition-colors hover:text-accent"
             >
-              <ShieldCheck width={15} height={15} strokeWidth={1.5} />
+              <ShieldCheck width={15} height={15} strokeWidth={1.15} />
               Admin
             </Link>
           )}
@@ -283,7 +283,7 @@ export default function DashboardNav({
               href={settingsHref}
               className="flex items-center gap-1.5 font-serif text-capitale tracking-wider text-text-secondary transition-colors hover:text-accent"
             >
-              <Settings width={15} height={15} strokeWidth={1.5} />
+              <Settings width={15} height={15} strokeWidth={1.15} />
               {settingsLabel}
             </Link>
           )}
@@ -332,7 +332,7 @@ export default function DashboardNav({
                     onClick={() => setOpen(false)}
                     className="flex min-h-11 items-center gap-2 text-capitale uppercase tracking-capitale text-text-secondary transition-colors duration-200 ease-curato hover:text-accent"
                   >
-                    <ShieldCheck width={16} height={16} strokeWidth={1.5} />
+                    <ShieldCheck width={16} height={16} strokeWidth={1.15} />
                     Admin
                   </Link>
                 )}
@@ -343,7 +343,7 @@ export default function DashboardNav({
                     onClick={() => setOpen(false)}
                     className="flex min-h-11 items-center gap-2 text-capitale uppercase tracking-capitale text-text-secondary transition-colors duration-200 ease-curato hover:text-accent"
                   >
-                    <Settings width={16} height={16} strokeWidth={1.5} />
+                    <Settings width={16} height={16} strokeWidth={1.15} />
                     {settingsLabel}
                   </Link>
                 )}

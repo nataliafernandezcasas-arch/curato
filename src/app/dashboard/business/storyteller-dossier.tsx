@@ -13,22 +13,22 @@ import { compacto, enLetra, nombrePila, porcentaje } from "./demandes-format";
 const TEXTOS = {
   fr: {
     back: "Retour",
-    style: "Sa façon de photographier",
+    style: "Photographies",
     shownStrip: (n: number) =>
       `${enLetra(n, "fr", true)} photographies, montrées avec son accord. Elles restent les siennes : à regarder, pas à reprendre.`,
     shownGrid: (n: number) =>
       `${enLetra(n, "fr", true)} photographies remises avec sa candidature. Elles restent les siennes : à regarder, pas à reprendre.`,
     viewerCaption: "À regarder, pas à reprendre.",
-    recent: "Ses dernières publications",
+    recent: "Dernières publications",
     beforePortfolio: (p: string) => `${p} a rejoint Curato avant que nous demandions un portfolio. Voici son compte.`,
-    club: "Son parcours dans le club",
+    club: "Visites",
     visits: "Visites réalisées",
     avgReachVisit: "Portée moyenne par visite",
     clubNote: "Nous ne disons pas chez quelles maisons : ce qui se passe chez un membre reste entre nous.",
-    first: "Sa première visite dans le club",
+    first: "Première visite",
     firstText: (p: string) =>
       `Vous seriez la première maison à recevoir ${p}. Les deux stories sont dues, comme pour tout le monde.`,
-    audience: "Son audience",
+    audience: "Audience",
     followers: "Abonnés",
     avgReach: "Portée moyenne",
     engagement: "Engagement",
@@ -43,7 +43,7 @@ const TEXTOS = {
   },
   en: {
     back: "Back",
-    style: "How they photograph",
+    style: "Photographs",
     shownStrip: (n: number) =>
       `${enLetra(n, "en", true)} photographs, shown with their agreement. They remain theirs: to look at, not to take.`,
     shownGrid: (n: number) =>
@@ -51,13 +51,13 @@ const TEXTOS = {
     viewerCaption: "To look at, not to take.",
     recent: "Latest posts",
     beforePortfolio: (p: string) => `${p} joined Curato before we asked for a portfolio. Here is their account.`,
-    club: "Their record in the club",
+    club: "Visits",
     visits: "Visits made",
     avgReachVisit: "Average reach per visit",
     clubNote: "We don't say at which houses: what happens at a member's stays between us.",
-    first: "Their first visit in the club",
+    first: "First visit",
     firstText: (p: string) => `You would be the first house to welcome ${p}. The two stories are owed, as for everyone.`,
-    audience: "Their audience",
+    audience: "Audience",
     followers: "Followers",
     avgReach: "Average reach",
     engagement: "Engagement",
@@ -65,28 +65,28 @@ const TEXTOS = {
       `${p} hasn't connected their Instagram account, so we don't have their figures.${fotos ? " Their photographs say the rest." : ""}`,
     igUnavailable: "Their Instagram figures didn't load. They'll be back next time you open this.",
     allWeKnow: (p: string) => `That's all we know about ${p} for now.`,
-    note: "Their note",
+    note: "In their words",
     failedCap: "Profile unavailable",
     failed: "This profile didn't load. Try again in a moment.",
     quote: (s: string) => `“${s}”`,
   },
   es: {
     back: "Volver",
-    style: "Su manera de fotografiar",
+    style: "Fotografías",
     shownStrip: (n: number) =>
       `${enLetra(n, "es", true)} fotografías, mostradas con su acuerdo. Siguen siendo suyas: para mirar, no para llevárselas.`,
     shownGrid: (n: number) =>
       `${enLetra(n, "es", true)} fotografías enviadas con su candidatura. Siguen siendo suyas: para mirar, no para llevárselas.`,
     viewerCaption: "Para mirar, no para llevárselas.",
-    recent: "Sus últimas publicaciones",
+    recent: "Últimas publicaciones",
     beforePortfolio: (p: string) => `${p} entró en Curato antes de que pidiéramos un portafolio. Esta es su cuenta.`,
-    club: "Su recorrido en el club",
+    club: "Visitas",
     visits: "Visitas realizadas",
     avgReachVisit: "Alcance medio por visita",
     clubNote: "No decimos en qué maisons: lo que pasa en casa de un miembro queda entre nosotros.",
-    first: "Su primera visita en el club",
+    first: "Primera visita",
     firstText: (p: string) => `Serías la primera maison en recibir a ${p}. Las dos stories se deben, como para todos.`,
-    audience: "Su audiencia",
+    audience: "Audiencia",
     followers: "Seguidores",
     avgReach: "Alcance medio",
     engagement: "Engagement",
@@ -94,7 +94,7 @@ const TEXTOS = {
       `${p} no ha conectado su cuenta de Instagram, así que no tenemos sus cifras.${fotos ? " Sus fotografías dicen el resto." : ""}`,
     igUnavailable: "Sus cifras de Instagram no se cargaron. Volverán la próxima vez que lo abras.",
     allWeKnow: (p: string) => `Es todo lo que sabemos de ${p} por ahora.`,
-    note: "Su nota",
+    note: "En sus palabras",
     failedCap: "Perfil no disponible",
     failed: "Este perfil no se cargó. Vuelve a intentarlo en un momento.",
     quote: (s: string) => `«${s}»`,
@@ -240,7 +240,7 @@ export function DossierInline({ dossier, lang }: { dossier: Dossier; lang: Lang 
  * eran filas sueltas, con el número flotando a la derecha (Natalia,
  * 2026-12-12, opción B).
  */
-function Cifra({ label, value, fuerte = false }: { label: string; value: string; fuerte?: boolean }) {
+export function Cifra({ label, value, fuerte = false }: { label: string; value: string; fuerte?: boolean }) {
   return (
     <div className="rounded-[16px] border border-[rgba(245,239,228,0.14)] bg-[rgba(245,239,228,0.05)] p-fila">
       <p className={`whitespace-nowrap font-titulo text-titre leading-none tabular-nums ${fuerte ? "text-accent" : "text-text-primary"}`}>

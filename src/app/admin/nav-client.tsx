@@ -48,7 +48,6 @@ export default function AdminNavClient() {
       items: [
         { href: "/admin/overview", label: x.overview },
         { href: "/admin", label: t.navCandidatures },
-        { href: "/admin/reservations", label: t.navReservations },
         { href: "/admin/suggestions", label: t.navSuggestions },
       ],
     },
@@ -90,10 +89,12 @@ export default function AdminNavClient() {
   return (
     <>
       {/* Slim top bar */}
-      <div className="max-w-[1100px] mx-auto w-full flex items-center justify-between">
+      <div className="mx-auto flex h-14 w-full max-w-[1100px] items-center justify-between">
         <div className="flex min-w-0 items-center gap-4 sm:gap-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-curato-simple.png" alt="curato" style={{ height: "12px", width: "auto", display: "block" }} />
+          <Link href="/admin/overview" className="flex min-h-11 items-center">
+            <img src="/logo-curato-simple.png" alt="curato" style={{ height: "18px", width: "auto", display: "block" }} />
+          </Link>
           <div className="w-px h-3 bg-champagne/20" />
           <span className="font-serif text-capitale tracking-[0.35em] uppercase text-cream/30">Admin</span>
         </div>
@@ -123,9 +124,9 @@ export default function AdminNavClient() {
           <button
             onClick={() => setOpen(true)}
             aria-label="Menu"
-            className="-mr-2 flex h-11 w-11 items-center justify-center text-champagne transition-colors hover:text-cream"
+            className="-mr-2 hidden h-11 w-11 items-center justify-center text-champagne sm:flex transition-colors hover:text-cream"
           >
-            <Menu width={24} height={24} strokeWidth={1.5} />
+            <Menu width={24} height={24} strokeWidth={1.15} />
           </button>
         </div>
       </div>

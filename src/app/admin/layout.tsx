@@ -2,6 +2,9 @@ import Link from "next/link";
 import { isAdmin, getAdminPass } from "@/lib/admin/auth";
 import AdminLoginForm from "./login-form";
 import AdminNavClient from "./nav-client";
+import FloralBackdrop from "../dashboard/floral-backdrop";
+import { TabBarSpacer } from "@/components/member/tab-bar";
+import BarraAdmin from "./barra-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -49,20 +52,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-[100dvh] relative">
-      {/* Background */}
-      <div className="fixed inset-0 z-0">
-        <img src="/hero-floral.jpeg" alt="" className="w-full h-full object-cover object-center" />
-        <div className="absolute inset-0 bg-black/60" />
-      </div>
+      {/* La foto cambia con cada página, como en el resto de la app
+          (src/lib/fondos.ts; Natalia, 2026-12-12). */}
+      <FloralBackdrop />
 
       {/* Nav */}
-      <nav className="relative z-10 border-b border-white/10 px-5 h-14 flex items-center">
+      <nav className="barra-cabecera sticky top-0 z-40 px-pagina">
         <AdminNavClient />
       </nav>
 
       <div className="relative z-10">
         {children}
+        <TabBarSpacer />
       </div>
+      <BarraAdmin />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { Button } from "@/components/member/button";
 import { FilePicker } from "@/components/member/file-picker";
 import { Choice } from "@/components/member/choice";
 import { downscaleImage } from "@/lib/image-downscale";
-import { SUBJECTS, SUBJECT_MAX } from "@/lib/photo-subjects";
+import { PROPIA_MAX, SUBJECTS, SUBJECT_MAX, esPropia, limpiarPropia, mismaPropia } from "@/lib/photo-subjects";
 
 // Los mismos límites que valida el servidor (creator-portrait.ts). No se
 // importan de allí porque ese archivo arrastra el cliente de administración.
@@ -43,8 +43,11 @@ const TEXTOS = {
     estiloAdd: "Ajouter",
     estiloRemove: "Retirer",
     subjects: "Ce que je photographie",
-    subjectsHint: "Deux au plus. C'est ce que les maisons lisent sous votre nom.",
-    subjectsOver: "Deux au plus : retirez-en pour pouvoir enregistrer.",
+    subjectsHint: "Autant que vous voulez. C'est ce que les maisons lisent sous votre nom.",
+    subjectsOver: "Trop de catégories : retirez-en pour pouvoir enregistrer.",
+    otra: "+ Autre",
+    otraPlaceholder: "Lifestyle, sport, voyage…",
+    otraAdd: "Ajouter",
     save: "Enregistrer",
     saving: "Un instant…",
     unsaved: "Non enregistré",
@@ -77,8 +80,11 @@ const TEXTOS = {
     estiloAdd: "Add",
     estiloRemove: "Remove",
     subjects: "What I photograph",
-    subjectsHint: "Two at most. It's what houses read under your name.",
-    subjectsOver: "Two at most: remove some to be able to save.",
+    subjectsHint: "As many as you like. It's what houses read under your name.",
+    subjectsOver: "Too many categories: remove some to be able to save.",
+    otra: "+ Other",
+    otraPlaceholder: "Lifestyle, sport, travel…",
+    otraAdd: "Add",
     save: "Save",
     saving: "One moment…",
     unsaved: "Not saved",
@@ -111,8 +117,11 @@ const TEXTOS = {
     estiloAdd: "Añadir",
     estiloRemove: "Quitar",
     subjects: "Lo que fotografío",
-    subjectsHint: "Dos como máximo. Es lo que las maisons leen bajo tu nombre.",
-    subjectsOver: "Dos como máximo: quita alguna para poder guardar.",
+    subjectsHint: "Todas las que quieras. Es lo que las maisons leen bajo tu nombre.",
+    subjectsOver: "Demasiadas categorías: quita alguna para poder guardar.",
+    otra: "+ Otra",
+    otraPlaceholder: "Lifestyle, deporte, viajes…",
+    otraAdd: "Añadir",
     save: "Guardar",
     saving: "Un momento…",
     unsaved: "Sin guardar",
@@ -143,7 +152,7 @@ export function PortraitEditor({
   onSaved,
 }: {
   lang: Lang;
-  initial: { portraits: Retrato[]; bio: string; subjects: string[]; estilo: Retrato[]; inherited: string | null };
+  initial: { portraits: Retrato[]; bio: string; subjects: string[]; estilo: Retrato[]; inherited: string | null; propias?: string[] };
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -153,6 +162,14 @@ export function PortraitEditor({
   const [portraits, setPortraits] = useState<Retrato[]>(initial.portraits);
   const [bio, setBio] = useState(initial.bio);
   const [subjects, setSubjects] = useState<string[]>(initial.subjects);
+  // Las categorías propias: las que ya crearon otros, más las suyas.
+  const [propias, setPropias] = useState<string[]>(() => {
+    const lista = [...(initial.propias ?? [])];
+    for (const v of initial.subjects) if (esPropia(v) && !lista.some((p) => mismaPropia(p, v))) lista.push(v);
+    return lista;
+  });
+  const [escribiendo, setEscribiendo] = useState(false);
+  const [nueva, setNueva] = useState("");
   const [estilo, setEstilo] = useState<Retrato[]>(initial.estilo);
   const [subiendoEstilo, setSubiendoEstilo] = useState(false);
   const [subiendo, setSubiendo] = useState<number | null>(null);
@@ -432,22 +449,67 @@ export function PortraitEditor({
 
             <section className="mb-seccion">
               <p className="mb-bloque text-capitale uppercase tracking-capitale text-accent">{t.subjects}</p>
-              {SUBJECTS.map((s) => {
-                const marcada = subjects.includes(s.slug);
-                return (
-                  <Choice
-                    key={s.slug}
-                    checked={marcada}
-                    onChange={(on) =>
-                      setSubjects((prev) =>
-                        on ? (prev.length >= SUBJECT_MAX ? prev : [...prev, s.slug]) : prev.filter((x) => x !== s.slug)
-                      )
-                    }
+              {[...SUBJECTS.map((s) => ({ valor: s.slug as string, texto: s[lang] ?? s.fr })), ...propias.map((p) => ({ valor: p, texto: p }))].map(
+                ({ valor, texto }) => {
+                  const marcada = subjects.includes(valor);
+                  return (
+                    <Choice
+                      key={valor}
+                      checked={marcada}
+                      onChange={(on) =>
+                        setSubjects((prev) =>
+                          on ? (prev.length >= SUBJECT_MAX ? prev : [...prev, valor]) : prev.filter((x) => x !== valor)
+                        )
+                      }
+                    >
+                      {texto}
+                    </Choice>
+                  );
+                }
+              )}
+              {/* Si la suya no está, la crea (Natalia, 2026-12-12). Queda
+                  elegida y, desde que la guarda, otros la ven en la lista. */}
+              {escribiendo ? (
+                <form
+                  className="mt-bloque flex items-center gap-bloque"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const limpia = limpiarPropia(nueva);
+                    if (!esPropia(limpia)) return;
+                    const existente = propias.find((p) => mismaPropia(p, limpia));
+                    const valor = existente ?? limpia;
+                    if (!existente) setPropias((prev) => [...prev, limpia]);
+                    setSubjects((prev) => (prev.includes(valor) || prev.length >= SUBJECT_MAX ? prev : [...prev, valor]));
+                    setNueva("");
+                    setEscribiendo(false);
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={nueva}
+                    maxLength={PROPIA_MAX}
+                    onChange={(e) => setNueva(e.target.value)}
+                    placeholder={t.otraPlaceholder}
+                    aria-label={t.otraPlaceholder}
+                    className="min-w-0 flex-1 border-0 border-b border-[rgba(245,239,228,0.22)] bg-transparent py-bloque text-corps text-text-primary outline-none placeholder:text-text-muted focus:border-accent"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!esPropia(limpiarPropia(nueva))}
+                    className="boton-cristal shrink-0 text-capitale uppercase tracking-capitale disabled:opacity-40"
                   >
-                    {s[lang] ?? s.fr}
-                  </Choice>
-                );
-              })}
+                    {t.otraAdd}
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEscribiendo(true)}
+                  className="mt-bloque min-h-11 text-capitale uppercase tracking-capitale text-accent transition-colors hover:text-text-primary"
+                >
+                  {t.otra}
+                </button>
+              )}
               <p className={`mt-etiqueta max-w-[46ch] text-legende ${temasDeMas ? "text-copper-vif" : "text-text-secondary"}`}>
                 {temasDeMas ? t.subjectsOver : t.subjectsHint}
               </p>

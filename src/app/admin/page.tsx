@@ -28,7 +28,7 @@ export default async function AdminPage() {
   }));
 
   return (
-    <main className="max-w-[1100px] mx-auto px-5 py-14">
+    <main className="mx-auto max-w-[720px] px-pagina py-seccion">
       {res.error && (
         <div className="border border-red-200 bg-red-50 px-6 py-4 mb-8">
           <p className="font-serif text-legende font-light text-red-700">{res.error.message}</p>

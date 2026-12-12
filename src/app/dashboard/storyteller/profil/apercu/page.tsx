@@ -8,18 +8,18 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 import { translations } from "@/lib/i18n/translations";
 import DashboardNav from "../../../dashboard-nav";
 import { Rise } from "@/components/member/motion";
-import { Row } from "@/components/member/row";
 import { Section } from "@/components/member/section";
 import { STORYTELLER_LINKS } from "../../nav-links";
 import Link from "next/link";
 import { palabra } from "@/components/member/tab-bar";
 import { CaretLeft, PencilSimple } from "@/components/member/iconos";
 import { Toast, useToast } from "@/components/member/toast";
-import { DossierInline } from "../../../business/storyteller-dossier";
+import { Cifra, DossierInline } from "../../../business/storyteller-dossier";
+import { compacto } from "../../../business/demandes-format";
 import type { Dossier } from "@/lib/storyteller-dossier";
 import { PortraitEditor, type Retrato } from "../portrait-editor";
 
-type Perfil = { portraits: Retrato[]; bio: string; subjects: string[]; estilo: Retrato[]; inherited: string | null; dossier: Dossier | null };
+type Perfil = { portraits: Retrato[]; bio: string; subjects: string[]; propias?: string[]; estilo: Retrato[]; inherited: string | null; dossier: Dossier | null };
 
 const TP = {
   fr: {
@@ -151,10 +151,6 @@ export default function ProfilPage() {
   const sinAlcance = hechas.filter((v) => !v.reach).length;
   const cifra = (n: number) => n.toLocaleString(lang);
 
-  const etiqueta = (texto: string) => (
-    <span className="text-capitale uppercase tracking-capitale text-text-secondary">{texto}</span>
-  );
-
   return (
     <div className="min-h-[100dvh]">
       <DashboardNav
@@ -209,26 +205,31 @@ export default function ProfilPage() {
             club contado entero, con la portée que declaró visita a visita. */}
         <CiudadesPerfil lang={lang} />
 
+        {/* Las cifras en tarjetas, el número arriba y lo que es debajo, como
+            en el dossier (Natalia, 2026-12-12): en filas, el número flotaba. */}
         <Section title={tp.figures} className="mt-seccion">
-          <Row
-            label={etiqueta(t.profileCredit)}
-            aside={<span className="text-legende text-text-muted">{t.profileOf} {credit} €</span>}
-            value={<span className="text-sous-titre text-accent">{credit - used} €</span>}
-          />
-          {credit > 0 && (
-            <div className="my-fila h-px bg-border">
-              <div
-                className="h-full bg-accent transition-[width] duration-700 ease-curato"
-                style={{ width: `${Math.min((used / credit) * 100, 100)}%` }}
-              />
-            </div>
-          )}
-          <Row label={etiqueta(t.profileVisits)} value={<span className="text-sous-titre tabular-nums text-text-primary">{cifra(hechas.length)}</span>} />
-          <Row label={etiqueta(t.profileHouses)} value={<span className="text-sous-titre tabular-nums text-text-primary">{cifra(casas.length)}</span>} />
-          <Row label={etiqueta(t.profileStories)} value={<span className="text-sous-titre tabular-nums text-text-primary">{cifra(stories)}</span>} />
-          <Row label={etiqueta(tp.reachAccounts)} value={<span className="text-sous-titre tabular-nums text-text-primary">{cifra(cuentas)}</span>} />
-          <Row label={etiqueta(tp.reachViews)} value={<span className="text-sous-titre tabular-nums text-text-primary">{cifra(vistas)}</span>} />
-          {sinAlcance > 0 && <p className="mt-bloque text-legende text-text-muted">{tp.reachNote(sinAlcance)}</p>}
+          <div className="rounded-[16px] border border-[rgba(245,239,228,0.14)] bg-[rgba(245,239,228,0.05)] p-fila">
+            <p className="font-titulo text-titre leading-none tabular-nums text-accent">{credit - used} €</p>
+            <p className="mt-bloque text-legende text-text-secondary">
+              {t.profileCredit} · {t.profileOf} {credit} €
+            </p>
+            {credit > 0 && (
+              <div className="mt-fila h-px bg-border">
+                <div
+                  className="h-full bg-accent transition-[width] duration-700 ease-curato"
+                  style={{ width: `${Math.min((used / credit) * 100, 100)}%` }}
+                />
+              </div>
+            )}
+          </div>
+          <div className="mt-bloque grid grid-cols-2 gap-bloque">
+            <Cifra label={t.profileVisits} value={cifra(hechas.length)} />
+            <Cifra label={t.profileHouses} value={cifra(casas.length)} />
+            <Cifra label={t.profileStories} value={cifra(stories)} />
+            <Cifra label={tp.reachAccounts} value={compacto(cuentas, lang)} />
+            <Cifra label={tp.reachViews} value={compacto(vistas, lang)} />
+          </div>
+          {sinAlcance > 0 && <p className="mt-fila text-legende text-text-muted">{tp.reachNote(sinAlcance)}</p>}
         </Section>
 
         <Section title={t.profileHousesVisited}>
@@ -243,33 +244,28 @@ export default function ProfilPage() {
               <p className="text-corps text-text-secondary">{t.profileNoVisitsYet}</p>
             </div>
           ) : (
-            <div>
-              {hechas.map((v, i) => (
-                <Rise key={v.id} index={i}>
-                  <Row
-                    name
-                    label={<span className="font-titulo text-sous-titre text-text-primary">{v.maison}</span>}
-                    aside={
-                      v.reach?.accounts != null ? (
-                        <span className="text-legende tabular-nums text-text-muted">
-                          {cifra(v.reach.accounts)} {tp.reachAccounts.toLowerCase()}
-                        </span>
-                      ) : undefined
-                    }
-                    value={
-                      <span className="text-legende tabular-nums text-brume">
-                        {new Date(v.slotStart).toLocaleDateString(lang, {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                          timeZone: "Europe/Paris",
-                        })}
-                      </span>
-                    }
-                  />
-                </Rise>
+            // Una línea por visita: la casa, y debajo la fecha y lo que alcanzó.
+            // Antes la fecha flotaba a la derecha, desalineada con el nombre.
+            <ul className="divide-y divide-[rgba(245,239,228,0.1)]">
+              {hechas.map((v) => (
+                <li key={v.id} className="py-fila">
+                  <p className="font-titulo text-sous-titre text-text-primary">{v.maison}</p>
+                  <p className="mt-1 text-legende tabular-nums text-text-secondary">
+                    {[
+                      new Date(v.slotStart).toLocaleDateString(lang, {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        timeZone: "Europe/Paris",
+                      }),
+                      v.reach?.accounts != null ? `${cifra(v.reach.accounts)} ${tp.reachAccounts.toLowerCase()}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </Section>
       </div>
@@ -283,6 +279,7 @@ export default function ProfilPage() {
             subjects: perfil.subjects ?? [],
             estilo: perfil.estilo ?? [],
             inherited: perfil.inherited,
+            propias: perfil.propias ?? [],
           }}
           onClose={cerrarEditor}
           onSaved={() => {

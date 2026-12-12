@@ -1,0 +1,30 @@
+# El informe del mes anterior, por correo con el PDF, a cada storyteller con
+# visitas y a cada casa firmada (/api/cron/informes). Los días 1, 2 y 3 a las
+# 07:17 UTC: la del día 2 y la del 3 solo mandan lo que faltó, nunca dos veces
+# (tabla informes_enviados, migración 061). Mismo secreto CRON_SECRET que los
+# recordatorios.
+
+name: Informe mensual
+
+on:
+  schedule:
+    - cron: "17 7 1-3 * *"
+  workflow_dispatch: {}
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Llamar a la tarea
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          TOKEN="$(printf '%s' "$CRON_SECRET" | tr -d '[:space:]')"
+          if [ -z "$TOKEN" ]; then
+            echo "Falta el secreto CRON_SECRET en GitHub."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer ${TOKEN}" \
+            https://www.curatocollective.com/api/cron/informes

@@ -73,6 +73,13 @@ export const AVISOS = {
     agrupar: `candidature-${id}`,
   }),
 
+  // A cada admin: un storyteller sugiere un lugar (Natalia, 2026-12-12).
+  nuevaSugerencia: (lugar: string): Aviso => ({
+    titulo: "Une adresse suggérée",
+    cuerpo: `Un storyteller propose ${lugar}.`,
+    ruta: "/admin/suggestions",
+  }),
+
   // Confirmar que va (migración 046): 24 h antes a quien reservó con más de
   // 24 h, y un recordatorio 6 h antes si no contestó. Abren la página de
   // confirmar, con las reglas del crédito a la vista.
@@ -170,6 +177,16 @@ function filtro(destino: Destinatario): string | null {
  * botón: una visita confirmada lo está aunque el teléfono esté apagado. Si la
  * migración 038 no está aplicada todavía, se queda en el registro y sigue.
  */
+/** A cada administrador (admin_users). No lanza nunca, como avisar. */
+export async function avisarAdmins(aviso: Aviso): Promise<void> {
+  try {
+    const { data } = await createAdminClient().from("admin_users").select("user_id");
+    await Promise.all((data ?? []).map((a) => avisar({ ownerId: a.user_id as string }, aviso)));
+  } catch (err) {
+    console.error("[curato] aviso a los admins no enviado:", err);
+  }
+}
+
 export async function avisar(destino: Destinatario, aviso: Aviso): Promise<void> {
   try {
     const donde = filtro(destino);

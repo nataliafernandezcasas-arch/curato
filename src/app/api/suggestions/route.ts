@@ -1,3 +1,4 @@
+import { AVISOS, avisarAdmins } from "@/lib/push/avisos";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -35,6 +36,9 @@ export async function POST(request: NextRequest) {
       console.error("Suggestion insert error:", error);
       return NextResponse.json({ code: "server", error: "Erreur. Réessayez." }, { status: 500 });
     }
+
+    // Al teléfono de cada admin.
+    await avisarAdmins(AVISOS.nuevaSugerencia(venueName.slice(0, 80)));
 
     return NextResponse.json({ ok: true });
   } catch (err) {

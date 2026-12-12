@@ -10,6 +10,7 @@ import { asistenciaConfirmada } from "@/lib/asistencia";
 import { bloqueaReservas, sumarCifras, type CifrasStory } from "@/lib/validacion";
 import type { CasaTarjeta } from "@/components/member/tarjeta-casa";
 import { finDeExclusividad } from "@/lib/derechos";
+import { firmarInforme } from "@/lib/enlace-informe";
 
 const BUCKET = "content-proofs";
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
@@ -178,7 +179,16 @@ export async function GET() {
       })
     );
 
-    return NextResponse.json({ visits, credito });
+    // El informe de cada mes con visitas hechas, con su enlace firmado: en la
+    // app el PDF se abre en Safari, sin la sesión (Natalia, 2026-12-12).
+    const informes: Record<string, string> = {};
+    for (const v of visits) {
+      if (v.status !== "completed") continue;
+      const mes = mesDeParis(v.slotStart as string);
+      if (!informes[mes]) informes[mes] = firmarInforme(`creador:${creator.id}`, mes);
+    }
+
+    return NextResponse.json({ visits, credito, informes });
   } catch (err) {
     console.error("my-visits error:", err);
     return NextResponse.json({ error: "Erreur." }, { status: 500 });

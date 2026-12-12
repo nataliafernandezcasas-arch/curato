@@ -4,7 +4,7 @@ import { isSubject, subjectLabel, SUBJECT_MAX, SUBJECTS } from "./photo-subjects
 describe("qué fotografía cada storyteller", () => {
   it("son cuatro, y dos al más", () => {
     expect(SUBJECTS.map((s) => s.slug)).toEqual(["tables", "interieurs", "portraits", "soins"]);
-    expect(SUBJECT_MAX).toBe(2);
+    expect(SUBJECT_MAX).toBeGreaterThan(SUBJECTS.length);
   });
 
   it("cada una tiene su etiqueta en los tres idiomas", () => {
@@ -23,5 +23,25 @@ describe("qué fotografía cada storyteller", () => {
     expect(isSubject("portraits")).toBe(true);
     expect(isSubject("food")).toBe(false);
     expect(isSubject(3)).toBe(false);
+  });
+});
+
+import { esPropia, esTema, limpiarPropia, mismaPropia } from "./photo-subjects";
+
+describe("categorías propias", () => {
+  it("acepta una nueva y la limpia", () => {
+    expect(esPropia("Lifestyle")).toBe(true);
+    expect(limpiarPropia("  sport   et  outdoor ")).toBe("Sport et outdoor");
+    expect(esTema("Sport")).toBe(true);
+  });
+  it("rechaza las de la lista, las antiguas y lo vacío", () => {
+    expect(esPropia("portraits")).toBe(false);
+    expect(esPropia("Portraits et gestes")).toBe(false);
+    expect(esPropia("travel")).toBe(false);
+    expect(esPropia("a")).toBe(false);
+    expect(esPropia("x".repeat(40))).toBe(false);
+  });
+  it("cuenta igual la misma escrita distinto", () => {
+    expect(mismaPropia("Café", "cafe ")).toBe(true);
   });
 });

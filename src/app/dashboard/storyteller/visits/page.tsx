@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { recordado, recordar } from "@/lib/recuerdo";
 import Link from "next/link";
-import { CaretRight } from "@/components/member/iconos";
+import { CaretRight, DownloadSimple } from "@/components/member/iconos";
+import { parisParts } from "@/lib/availability";
 import DashboardNav from "../../dashboard-nav";
 import { STORYTELLER_LINKS } from "../nav-links";
 import { Rise } from "@/components/member/motion";
@@ -63,6 +65,37 @@ function ResumenVisita({ visit, t, lang }: { visit: Visit; t: Record<string, str
   );
 }
 
+const MESES: Record<Lang, { descargar: string; resumen: (visitas: number, stories: number) => string }> = {
+  fr: {
+    descargar: "Télécharger le mois",
+    resumen: (v, s) => `${v} visite${v > 1 ? "s" : ""} · ${s} stor${s > 1 ? "ies" : "y"}`,
+  },
+  en: {
+    descargar: "Download the month",
+    resumen: (v, s) => `${v} visit${v === 1 ? "" : "s"} · ${s} stor${s === 1 ? "y" : "ies"}`,
+  },
+  es: {
+    descargar: "Descargar el mes",
+    resumen: (v, s) => `${v} visita${v === 1 ? "" : "s"} · ${s} stor${s === 1 ? "y" : "ies"}`,
+  },
+};
+
+/** Las visitas por mes de París, el más reciente primero. */
+function porMes(lista: Visit[]): [string, Visit[]][] {
+  const grupos = new Map<string, Visit[]>();
+  for (const v of lista) {
+    const mes = parisParts(v.slotStart).ymd.slice(0, 7);
+    grupos.set(mes, [...(grupos.get(mes) ?? []), v]);
+  }
+  return [...grupos.entries()].sort(([a], [b]) => b.localeCompare(a));
+}
+
+function nombreMes(mes: string, lang: Lang): string {
+  const [anio, num] = mes.split("-").map(Number);
+  const texto = new Date(Date.UTC(anio, num - 1, 15)).toLocaleDateString(lang, { month: "long", year: "numeric", timeZone: "Europe/Paris" });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 const CARGA_FALLIDA: Record<string, string> = {
   fr: "Vos visites n'ont pas pu être chargées. Réessayez dans un instant.",
   en: "Your visits couldn't be loaded. Try again in a moment.",
@@ -74,9 +107,12 @@ export default function MesVisites() {
   const t = translations[lang].visits;
   const td = translations[lang].dashboard;
 
-  const [visits, setVisits] = useState<Visit[]>([]);
-  const [credito, setCredito] = useState<Credito | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Lo de la última vez, al instante; se pone al día por detrás.
+  const previo = recordado<{ visits: Visit[]; credito: Credito | null; informes: Record<string, string> }>("visitas");
+  const [visits, setVisits] = useState<Visit[]>(previo?.visits ?? []);
+  const [credito, setCredito] = useState<Credito | null>(previo?.credito ?? null);
+  const [informes, setInformes] = useState<Record<string, string>>(previo?.informes ?? {});
+  const [loading, setLoading] = useState(!previo);
   const [cargaFallida, setCargaFallida] = useState(false);
 
   async function load() {
@@ -86,6 +122,8 @@ export default function MesVisites() {
       const data = await res.json();
       setVisits(data.visits ?? []);
       setCredito(data.credito ?? null);
+      setInformes(data.informes ?? {});
+      recordar("visitas", { visits: data.visits ?? [], credito: data.credito ?? null, informes: data.informes ?? {} });
       setCargaFallida(false);
     } catch {
       // Un fallo no es «aucune visite»: se dice, y las que ya había se quedan.
@@ -146,7 +184,6 @@ export default function MesVisites() {
             {([
               ["todo", t.groupTodo],
               ["upcoming", t.groupUpcoming],
-              ["past", t.groupPast],
             ] as const).map(([grupo, titulo]) => {
               const delGrupo = visits.filter((v) => groupOf(v) === grupo);
               if (delGrupo.length === 0) return null;
@@ -154,6 +191,39 @@ export default function MesVisites() {
                 <Section key={grupo} title={titulo}>
                   <div className="space-y-fila">
                     {delGrupo.map((v, i) => (
+                      <Rise key={v.id} index={i}>
+                        <ResumenVisita visit={v} t={t} lang={lang} />
+                      </Rise>
+                    ))}
+                  </div>
+                </Section>
+              );
+            })}
+
+            {/* Lo pasado, mes a mes, cada mes con su informe en PDF (Natalia,
+                2026-12-12): las casas, las stories y a cuánta gente llegaron. */}
+            {porMes(visits.filter((v) => groupOf(v) === "past")).map(([mes, delMes]) => {
+              const tm = MESES[lang] ?? MESES.fr;
+              const hechas = delMes.filter((v) => v.status === "completed");
+              const stories = hechas.reduce((n, v) => n + v.photos.length, 0);
+              return (
+                <Section key={mes} title={nombreMes(mes, lang)}>
+                  <div className="mb-fila flex flex-wrap items-center justify-between gap-bloque">
+                    {hechas.length > 0 && <p className="text-legende text-text-secondary">{tm.resumen(hechas.length, stories)}</p>}
+                    {informes[mes] && (
+                      <a
+                        href={`/api/storyteller/informe?month=${mes}&lang=${lang}&t=${encodeURIComponent(informes[mes])}`}
+                        target="_blank"
+                        rel="noopener"
+                        className="inline-flex min-h-11 items-center gap-bloque rounded-full border border-accent/45 px-4 text-legende text-accent transition-[transform,background-color] duration-150 ease-out hover:bg-accent/10 active:scale-[0.97]"
+                      >
+                        <DownloadSimple size={16} />
+                        {tm.descargar}
+                      </a>
+                    )}
+                  </div>
+                  <div className="space-y-fila">
+                    {delMes.map((v, i) => (
                       <Rise key={v.id} index={i}>
                         <ResumenVisita visit={v} t={t} lang={lang} />
                       </Rise>

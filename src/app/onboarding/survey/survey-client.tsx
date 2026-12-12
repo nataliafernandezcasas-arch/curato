@@ -14,9 +14,9 @@ import { submitSurvey, type SurveyAnswers } from "./actions";
 import { SUBJECT_MAX, SUBJECT_QUESTION } from "@/lib/photo-subjects";
 
 const DOS_AL_MAS: Record<Lang, string> = {
-  fr: "Deux au plus. C'est ce que les maisons lisent sous votre nom.",
-  en: "Two at most. It's what houses read under your name.",
-  es: "Dos como máximo. Es lo que las maisons leen bajo tu nombre.",
+  fr: "Autant que vous voulez. C'est ce que les maisons lisent sous votre nom.",
+  en: "As many as you like. It's what houses read under your name.",
+  es: "Todas las que quieras. Es lo que las maisons leen bajo tu nombre.",
 };
 
 // ────────────────────────────────────────────────────────────────────────────

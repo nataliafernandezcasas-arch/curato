@@ -91,7 +91,7 @@ export default async function MaisonAdmin({ params }: { params: Promise<{ id: st
         ← Maisons
       </Link>
 
-      <div className="mb-8 border border-white/10 bg-white/5 p-8 md:p-10">
+      <div className="mb-8 caja-cristal rounded-[20px] p-8 md:p-10">
         <p className="mb-3 font-serif text-capitale uppercase tracking-[0.35em] text-champagne/50">
           Maison · {CATEGORIA[(casa.category_id as string | null) ?? ""] ?? "—"}
         </p>
@@ -111,7 +111,7 @@ export default async function MaisonAdmin({ params }: { params: Promise<{ id: st
         ))}
       </div>
 
-      <div className="mb-10 border border-white/10 bg-white/5 p-6 md:p-8">
+      <div className="mb-10 caja-cristal rounded-[20px] p-6 md:p-8">
         <p className="mb-5 font-serif text-capitale uppercase tracking-[0.35em] text-champagne/40">Parcours et fiche</p>
         <ul className="divide-y divide-white/8">
           {etapas.map((e) => (
