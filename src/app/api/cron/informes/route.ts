@@ -9,6 +9,7 @@ import { enviarCorreo } from "@/lib/emails";
 import { InformeMaison, InformeStoryteller } from "@/emails/informes";
 import { GET as pdfDeCasa } from "@/app/api/maison/report/pdf/route";
 import { GET as informeDeCasa } from "@/app/api/maison/report/route";
+import { LAUNCH_AT } from "@/lib/launch";
 
 export const maxDuration = 60;
 
@@ -20,6 +21,7 @@ export const maxDuration = 60;
  * Cada envío se apunta en informes_enviados (migración 061), así que la del
  * día 2 solo manda lo que la del día 1 no llegó a mandar, y nunca dos veces.
  * Para caber en el tiempo de Vercel, cada pasada se corta a los 45 segundos.
+ * Y no envía nada hasta el lanzamiento (LAUNCH_AT).
  */
 export async function GET(request: NextRequest) {
   const secreto = process.env.CRON_SECRET?.replace(/\s+/g, "");
@@ -37,6 +39,16 @@ export async function GET(request: NextRequest) {
   const anterior = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
   const pedido = request.nextUrl.searchParams.get("month") ?? "";
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? pedido : anterior;
+
+  // Nada sale antes del lanzamiento (Natalia, 2026-12-12: "los emails no
+  // salen hasta que la app no esté funcionando"). Se abre solo el día que
+  // LAUNCH_AT (src/lib/launch.ts) tenga fecha, y solo para los meses que
+  // terminan después: el primer informe es el del mes del lanzamiento.
+  const [anioMes, numMes] = mes.split("-").map(Number);
+  const finDelMes = Date.UTC(anioMes, numMes, 1);
+  if (!LAUNCH_AT || finDelMes <= LAUNCH_AT.getTime()) {
+    return NextResponse.json({ mes, omitido: "Antes del lanzamiento: no se envía nada." });
+  }
 
   const { data: hechos, error: sinTabla } = await admin.from("informes_enviados").select("destino").eq("mes", mes);
   if (sinTabla) {
