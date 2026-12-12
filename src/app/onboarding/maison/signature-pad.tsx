@@ -97,6 +97,8 @@ export function SignaturePad({
     onChange(null);
   }
 
+  // Opción A (Natalia, 2026-12-12): sin caja, una línea con una × como en un
+  // papel; se firma encima de la línea.
   return (
     <div>
       <div className="relative">
@@ -109,23 +111,25 @@ export function SignaturePad({
           onPointerLeave={terminar}
           aria-label={hint}
           role="img"
-          className="block h-44 w-full cursor-crosshair touch-none rounded-[16px] border border-[rgba(245,239,228,0.22)] bg-[rgba(245,239,228,0.04)]"
+          className="block h-32 w-full cursor-crosshair touch-none"
         />
-        <span
-          ref={hintRef}
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-5 text-center text-legende italic text-text-muted transition-opacity duration-200"
-        >
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-6 flex items-end gap-2">
+          <span className="font-serif text-[26px] font-light leading-[0.8] text-accent">×</span>
+          <span className="flex-1 border-b border-accent/60" />
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-fila">
+        <span ref={hintRef} className="text-legende italic text-text-muted transition-opacity duration-200">
           {hint}
         </span>
+        <button
+          type="button"
+          onClick={borrar}
+          className="inline-flex min-h-11 items-center text-legende text-accent underline underline-offset-4"
+        >
+          {clearLabel}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={borrar}
-        className="mt-bloque inline-flex min-h-11 items-center text-legende text-accent underline underline-offset-4"
-      >
-        {clearLabel}
-      </button>
     </div>
   );
 }
