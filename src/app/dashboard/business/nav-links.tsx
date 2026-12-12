@@ -46,8 +46,8 @@ export function MAISON_LINKS(t: T, current: MaisonSection | "reglages" | "qr" | 
     // storyteller. En el teléfono quedaba escondido (Natalia, 2026-12-02).
     { href: "/dashboard/business/qr", label: t.navQrScan, active: current === "qr", icono: "scanner" },
     { href: at("profile"), label: t.tabProfile, active: current === "profile", icono: "maison" },
-    // Quién viene, cuándo y cuántos: lo que la sala mira antes del servicio.
-    { href: "/dashboard/business/calendrier", label: t.navCalendar, active: current === "calendrier", icono: "calendrier" },
+    // Calendar sale del menú (Natalia, 2026-12-12): las visitas confirmadas ya
+    // se ven en Demandes. La página sigue, para el escáner y los enlaces.
     // El informe del mes baja al menú: se mira una vez al mes, no cada día.
     { href: at("visitors"), label: t.tabVisitors, active: current === "visitors", icono: "visiteurs" },
     // La mensajería con los storytellers (migración 059), con su cifra.

@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Button, ButtonLink, LabelButton } from "@/components/member/button";
 import type { Lang } from "@/lib/i18n/translations";
+import { Camera } from "@/components/member/iconos";
 import { createClient } from "@/lib/supabase/client";
 
 const ERROR_SUBIDA: Record<Lang, Record<"fallo" | "pronto" | "peso" | "largo", string>> = {
@@ -86,24 +87,41 @@ export type Visit = {
 };
 
 // Las cifras se pueden leer de la captura de las estadísticas de la story.
-const CAPTURA: Record<Lang, { leer: string; leyendo: string; ok: string; fallo: string }> = {
+// Lo normal es subir la captura y que las cifras se pongan solas (Natalia,
+// 2026-12-12); escribirlas a mano queda como salida.
+const CAPTURA: Record<
+  Lang,
+  { leer: string; ayuda: string; leyendo: string; ok: string; fallo: string; mano: string; cambiar: string; editar: string }
+> = {
   fr: {
-    leer: "Lire une capture des statistiques",
-    leyendo: "Lecture…",
-    ok: "Chiffres lus. Vérifiez-les avant d'enregistrer.",
-    fallo: "La capture n'a pas pu être lue. Saisissez les chiffres à la main.",
+    leer: "Ajouter la capture",
+    ayuda: "Les statistiques de la story : les chiffres se remplissent seuls.",
+    leyendo: "Lecture de la capture…",
+    ok: "Chiffres lus et enregistrés.",
+    fallo: "La capture n'a pas pu être lue. Essayez une autre capture, ou saisissez les chiffres.",
+    mano: "Saisir à la main",
+    cambiar: "Changer la capture",
+    editar: "Corriger",
   },
   en: {
-    leer: "Read an insights screenshot",
-    leyendo: "Reading…",
-    ok: "Figures read. Check them before saving.",
-    fallo: "The screenshot couldn't be read. Type the figures in by hand.",
+    leer: "Add the screenshot",
+    ayuda: "The story's insights: the figures fill themselves in.",
+    leyendo: "Reading the screenshot…",
+    ok: "Figures read and saved.",
+    fallo: "The screenshot couldn't be read. Try another one, or type the figures in.",
+    mano: "Type them in",
+    cambiar: "Change the screenshot",
+    editar: "Correct",
   },
   es: {
-    leer: "Leer una captura de las estadísticas",
-    leyendo: "Leyendo…",
-    ok: "Cifras leídas. Revísalas antes de guardar.",
-    fallo: "No se pudo leer la captura. Escribe las cifras a mano.",
+    leer: "Añadir la captura",
+    ayuda: "Las estadísticas de la story: las cifras se rellenan solas.",
+    leyendo: "Leyendo la captura…",
+    ok: "Cifras leídas y guardadas.",
+    fallo: "No se pudo leer la captura. Prueba con otra, o escribe las cifras.",
+    mano: "Escribirlas a mano",
+    cambiar: "Cambiar la captura",
+    editar: "Corregir",
   },
 };
 
@@ -299,6 +317,8 @@ export function PanelVisita({
   // La captura que se está leyendo, y cómo fue cada una.
   const [leyendo, setLeyendo] = useState<string | null>(null);
   const [lectura, setLectura] = useState<Record<string, "ok" | "fallo">>({});
+  // Las stories que se están escribiendo a mano.
+  const [aMano, setAMano] = useState<Record<string, boolean>>({});
 
   async function leerCaptura(path: string, file: File | undefined) {
     if (!file) return;
@@ -314,15 +334,18 @@ export function PanelVisita({
       const leidas = d.cifras;
       if (!res.ok || !leidas || Object.values(leidas).every((n) => n == null)) throw new Error("lectura");
       // Solo se rellena lo que se leyó: lo demás se queda como estaba.
-      setCifras((x) => {
-        const antes = x[path] ?? { views: "", accounts: "", interactions: "" };
-        const nuevo = { ...antes };
-        for (const campo of ["views", "accounts", "interactions"] as const) {
-          if (leidas[campo] != null) nuevo[campo] = String(leidas[campo]);
-        }
-        return { ...x, [path]: nuevo };
-      });
+      const antes = cifras[path] ?? { views: "", accounts: "", interactions: "" };
+      const nuevo = { ...antes };
+      for (const campo of ["views", "accounts", "interactions"] as const) {
+        if (leidas[campo] != null) nuevo[campo] = String(leidas[campo]);
+      }
+      const todas = { ...cifras, [path]: nuevo };
+      setCifras(todas);
+      const llena = nuevo.views !== "" && nuevo.accounts !== "" && nuevo.interactions !== "";
+      // Si falta alguna cifra, se abre para escribirla; si no, se guarda sola.
+      setAMano((x) => ({ ...x, [path]: !llena }));
       setLectura((x) => ({ ...x, [path]: "ok" }));
+      if (llena) await guardarPortee(todas);
     } catch {
       setLectura((x) => ({ ...x, [path]: "fallo" }));
     } finally {
@@ -337,7 +360,7 @@ export function PanelVisita({
 
   // Se guardan todas a la vez. Se puede volver más tarde a completarlas: la
   // portée de una story se ve en Instagram al cabo de unas horas.
-  async function guardarPortee() {
+  async function guardarPortee(todas: Record<string, Cifras> = cifras) {
     setGuardando(true);
     setGuardado(false);
     setPorteeFallo(false);
@@ -347,7 +370,7 @@ export function PanelVisita({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           reservationId: visit.id,
-          stories: (visit.media ?? []).map((m) => ({ path: m.path, ...cifrasDe(m.path) })),
+          stories: (visit.media ?? []).map((m) => ({ path: m.path, ...(todas[m.path] ?? { views: "", accounts: "", interactions: "" }) })),
         }),
       });
       if (res.ok) {
@@ -492,7 +515,8 @@ export function PanelVisita({
               <p className="mt-bloque text-capitale uppercase tracking-capitale text-accent">
                 {PORTEE[lang].story(i + 1)}
               </p>
-              {/* La captura de las estadísticas rellena las tres cifras. */}
+              {/* La captura de las estadísticas rellena las tres cifras y las
+                  guarda. A mano solo si no se puede leer. */}
               <input
                 id={`captura-${visit.id}-${i}`}
                 type="file"
@@ -505,32 +529,95 @@ export function PanelVisita({
                   void leerCaptura(m.path, f);
                 }}
               />
-              <label
-                htmlFor={`captura-${visit.id}-${i}`}
-                className={`mt-bloque inline-flex min-h-11 items-center text-legende text-accent underline underline-offset-4 ${leyendo ? "pointer-events-none opacity-45" : "cursor-pointer"}`}
-              >
-                {leyendo === m.path ? CAPTURA[lang].leyendo : CAPTURA[lang].leer}
-              </label>
-              {lectura[m.path] && (
-                <p className={`text-legende ${lectura[m.path] === "ok" ? "text-sauge-vif" : "text-copper-vif"}`}>
-                  {CAPTURA[lang][lectura[m.path]]}
-                </p>
-              )}
-              {(["views", "accounts", "interactions"] as const).map((campo) => (
-                <label key={campo} className="mt-bloque block">
-                  <span className="block text-capitale uppercase tracking-capitale text-text-secondary">
-                    {campo === "views" ? t.reachViews : campo === "accounts" ? t.reachAccounts : t.reachInteractions}
-                  </span>
-                  <input
-                    inputMode="numeric"
-                    value={cifrasDe(m.path)[campo]}
-                    onChange={(e) =>
-                      setCifras((x) => ({ ...x, [m.path]: { ...cifrasDe(m.path), [campo]: e.target.value.replace(/\D/g, "") } }))
-                    }
-                    className="w-full min-w-0 border-0 border-b border-border bg-transparent py-etiqueta text-sous-titre tabular-nums text-text-primary transition-colors duration-200 ease-curato outline-none focus:border-accent"
-                  />
-                </label>
-              ))}
+              {(() => {
+                const c = cifrasDe(m.path);
+                const llena = c.views !== "" && c.accounts !== "" && c.interactions !== "";
+                const etiquetas = { views: t.reachViews, accounts: t.reachAccounts, interactions: t.reachInteractions };
+                if (leyendo === m.path) {
+                  return <p className="mt-bloque min-h-11 animate-pulse text-legende text-accent">{CAPTURA[lang].leyendo}</p>;
+                }
+                if (llena && !aMano[m.path]) {
+                  return (
+                    <>
+                      <dl className="mt-bloque divide-y divide-border border-y border-border">
+                        {(["views", "accounts", "interactions"] as const).map((campo) => (
+                          <div key={campo} className="flex items-baseline justify-between gap-bloque py-etiqueta">
+                            <dt className="text-legende text-text-secondary">{etiquetas[campo]}</dt>
+                            <dd className="tabular-nums text-corps text-text-primary">{Number(c[campo]).toLocaleString(lang)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      {lectura[m.path] === "ok" && <p className="mt-bloque text-legende text-sauge-vif">{CAPTURA[lang].ok}</p>}
+                      <div className="flex flex-wrap gap-x-fila">
+                        <label
+                          htmlFor={`captura-${visit.id}-${i}`}
+                          className={`inline-flex min-h-11 items-center text-legende text-accent underline underline-offset-4 ${leyendo ? "pointer-events-none opacity-45" : "cursor-pointer"}`}
+                        >
+                          {CAPTURA[lang].cambiar}
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setAMano((x) => ({ ...x, [m.path]: true }))}
+                          className="inline-flex min-h-11 items-center text-legende text-text-secondary underline underline-offset-4"
+                        >
+                          {CAPTURA[lang].editar}
+                        </button>
+                      </div>
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    {!aMano[m.path] && (
+                      <>
+                        <label
+                          htmlFor={`captura-${visit.id}-${i}`}
+                          className={`mt-bloque flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-accent px-3 text-center text-legende text-charcoal-deep transition-transform duration-150 active:scale-[0.97] ${leyendo ? "pointer-events-none opacity-45" : "cursor-pointer"}`}
+                        >
+                          <Camera size={16} />
+                          {CAPTURA[lang].leer}
+                        </label>
+                        <p className="mt-bloque text-legende text-text-muted">{CAPTURA[lang].ayuda}</p>
+                      </>
+                    )}
+                    {lectura[m.path] === "fallo" && (
+                      <p className="mt-bloque text-legende text-copper-vif">{CAPTURA[lang].fallo}</p>
+                    )}
+                    {aMano[m.path] && (
+                      <label
+                        htmlFor={`captura-${visit.id}-${i}`}
+                        className={`inline-flex min-h-11 items-center gap-1.5 text-legende text-accent underline underline-offset-4 ${leyendo ? "pointer-events-none opacity-45" : "cursor-pointer"}`}
+                      >
+                        <Camera size={14} />
+                        {CAPTURA[lang].leer}
+                      </label>
+                    )}
+                    {aMano[m.path] ? (
+                      (["views", "accounts", "interactions"] as const).map((campo) => (
+                        <label key={campo} className="mt-bloque block">
+                          <span className="block text-capitale uppercase tracking-capitale text-text-secondary">{etiquetas[campo]}</span>
+                          <input
+                            inputMode="numeric"
+                            value={c[campo]}
+                            onChange={(e) =>
+                              setCifras((x) => ({ ...x, [m.path]: { ...cifrasDe(m.path), [campo]: e.target.value.replace(/\D/g, "") } }))
+                            }
+                            className="w-full min-w-0 border-0 border-b border-border bg-transparent py-etiqueta text-sous-titre tabular-nums text-text-primary transition-colors duration-200 ease-curato outline-none focus:border-accent"
+                          />
+                        </label>
+                      ))
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAMano((x) => ({ ...x, [m.path]: true }))}
+                        className="inline-flex min-h-11 items-center text-legende text-text-secondary underline underline-offset-4"
+                      >
+                        {CAPTURA[lang].mano}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           ))}
         </div>
@@ -539,11 +626,14 @@ export function PanelVisita({
             puede pedir otra (src/lib/validacion.ts). */}
         <div className="mt-fila">
           {visit.pending && <p className="mb-fila text-legende text-copper-vif">{PORTEE[lang].pending}</p>}
-          <div>
-            <Button onClick={guardarPortee} disabled={guardando || !completas}>
-              {guardando ? t.sending : t.reachSave}
-            </Button>
-          </div>
+          {/* Con la captura se guarda sola; el botón es para lo escrito a mano. */}
+          {Object.values(aMano).some(Boolean) && (
+            <div>
+              <Button onClick={() => guardarPortee()} disabled={guardando || !completas}>
+                {guardando ? t.sending : t.reachSave}
+              </Button>
+            </div>
+          )}
           {guardado && !visit.pending && <p className="mt-bloque text-legende text-sauge-vif">{PORTEE[lang].saved}</p>}
           {porteeFallo && <p className="mt-bloque text-legende text-copper-vif">{ERROR_SUBIDA[lang].fallo}</p>}
         </div>

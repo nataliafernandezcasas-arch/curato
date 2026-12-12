@@ -235,15 +235,18 @@ export function DossierInline({ dossier, lang }: { dossier: Dossier; lang: Lang 
   );
 }
 
+/**
+ * Una cifra en su tarjeta: el número grande arriba y lo que es debajo. Antes
+ * eran filas sueltas, con el número flotando a la derecha (Natalia,
+ * 2026-12-12, opción B).
+ */
 function Cifra({ label, value, fuerte = false }: { label: string; value: string; fuerte?: boolean }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-fila">
-      <span className="text-corps text-text-secondary">{label}</span>
-      <span
-        className={`whitespace-nowrap tabular-nums ${fuerte ? "text-titre text-accent" : "text-sous-titre text-text-primary"}`}
-      >
+    <div className="rounded-[16px] border border-[rgba(245,239,228,0.14)] bg-[rgba(245,239,228,0.05)] p-fila">
+      <p className={`whitespace-nowrap font-titulo text-titre leading-none tabular-nums ${fuerte ? "text-accent" : "text-text-primary"}`}>
         {value}
-      </span>
+      </p>
+      <p className="mt-bloque text-legende text-text-secondary">{label}</p>
     </div>
   );
 }
@@ -284,16 +287,8 @@ function Cuerpo({
 
   return (
     <>
-      {d.portrait ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={d.portrait} alt="" className="aspect-[4/5] w-full rounded-[20px] object-cover" />
-      ) : (
-        <div className="flex aspect-[4/5] w-24 items-center justify-center rounded-[14px] bg-surface-raised text-sous-titre text-accent">
-          {iniciales(d.name)}
-        </div>
-      )}
-
-      <div className="mt-fila">
+      {/* Quién es, antes que la foto (Natalia, 2026-12-12). */}
+      <div className="mb-fila">
         <h2 className="break-words text-titre uppercase tracking-titre text-text-primary">
           <span className="block">{primero}</span>
           {resto.length > 0 && <span className="block">{resto.join(" ")}</span>}
@@ -315,6 +310,15 @@ function Cuerpo({
           </p>
         )}
       </div>
+      {d.portrait ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={d.portrait} alt="" className="aspect-[4/5] w-full rounded-[20px] object-cover" />
+      ) : (
+        <div className="flex aspect-[4/5] w-24 items-center justify-center rounded-[14px] bg-surface-raised text-sous-titre text-accent">
+          {iniciales(d.name)}
+        </div>
+      )}
+
 
       {/* La frase va encima de las fotos: enseña cómo mirarlas. */}
       {d.phrase && <p className="mt-rango text-champ italic text-text-primary">{t.quote(d.phrase)}</p>}
@@ -385,7 +389,7 @@ function Cuerpo({
 
         {conVisitas ? (
           <Section title={t.club}>
-            <div className="space-y-fila">
+            <div className="grid grid-cols-2 gap-bloque">
               <Cifra label={t.visits} value={String(d.club.visits)} fuerte />
               {d.club.avgReach != null && (
                 <Cifra label={t.avgReachVisit} value={compacto(d.club.avgReach, lang)} fuerte />
@@ -407,7 +411,7 @@ function Cuerpo({
             // rellenar, no un fallo. Por eso no va en copper.
             <p className="max-w-[46ch] text-corps text-text-secondary">{t.noIg(p, conPortafolio)}</p>
           ) : cifras.length > 0 ? (
-            <div className="space-y-fila">
+            <div className="grid grid-cols-2 gap-bloque">
               {cifras.map((c) => (
                 <Cifra key={c.label} label={c.label} value={c.value} />
               ))}

@@ -11,7 +11,7 @@ import { Rise } from "@/components/member/motion";
 import { Row } from "@/components/member/row";
 import { Section } from "@/components/member/section";
 import { STORYTELLER_LINKS } from "../nav-links";
-import { Button } from "@/components/member/button";
+import { PencilSimple } from "@/components/member/iconos";
 import { Toast, useToast } from "@/components/member/toast";
 import { DossierInline } from "../../business/storyteller-dossier";
 import type { Dossier } from "@/lib/storyteller-dossier";
@@ -163,13 +163,23 @@ export default function ProfilPage() {
 
       <div className="mx-auto max-w-[560px] px-pagina py-seccion">
         <Rise>
-          <p className="text-capitale uppercase tracking-capitale text-accent">{tp.seen}</p>
+          {/* Editar es un icono arriba a la derecha (Natalia, 2026-12-12): el
+              botón grande competía con el propio perfil. */}
+          <div className="flex items-start justify-between gap-fila">
+            <p className="pt-[10px] text-capitale uppercase tracking-capitale text-accent">{tp.seen}</p>
+            {perfil && (
+              <button
+                type="button"
+                onClick={() => setEditando(true)}
+                aria-label={tp.edit}
+                title={tp.edit}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent/45 text-accent transition-[transform,background-color] duration-150 ease-out hover:bg-accent/10 active:scale-[0.95]"
+              >
+                <PencilSimple size={18} />
+              </button>
+            )}
+          </div>
           <p className="mt-bloque max-w-[46ch] text-legende text-text-secondary">{tp.seenNote}</p>
-          {perfil && (
-            <div className="mt-fila">
-              <Button onClick={() => setEditando(true)}>{tp.edit}</Button>
-            </div>
-          )}
         </Rise>
 
         {/* El perfil, en el sitio, idéntico al dossier que abre una casa. */}

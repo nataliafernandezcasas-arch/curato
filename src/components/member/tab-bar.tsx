@@ -28,6 +28,16 @@ const SIN_CONEXION: Record<Lang, string> = { fr: "Hors ligne", en: "Offline", es
  * no desaparecen, bajan al menú, que para eso sigue estando. Aquí quedan las
  * que se usan a diario y allí las de vez en cuando.
  */
+/**
+ * Una sola palabra en la barra (Natalia, 2026-12-12): «Mes visites» se lee
+ * «Visites», «My maison» se lee «Maison». El menú y los títulos no cambian.
+ */
+const POSESIVO = /^(mes|mon|ma|my|mis|mi)\s+/i;
+export function palabra(label: string) {
+  const corta = label.replace(POSESIVO, "");
+  return corta.charAt(0).toUpperCase() + corta.slice(1);
+}
+
 export const MAX_DESTINOS = 3;
 
 // Dónde estaba la píldora en la pantalla anterior. Cada pantalla monta su
@@ -155,7 +165,7 @@ export function TabBar({ links }: { links: NavLink[] }) {
                   </span>
                 );
               })()}
-              <span className="whitespace-nowrap text-capitale uppercase leading-none tracking-[0.12em]">{l.label}</span>
+              <span className="whitespace-nowrap text-capitale uppercase leading-none tracking-[0.12em]">{palabra(l.label)}</span>
               {!l.icono && !!l.cifra && <Cifra n={l.cifra} />}
             </span>
           </Link>
