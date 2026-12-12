@@ -26,11 +26,17 @@ const ADMIN_INBOX = "hello@curatocollective.com";
 export async function signCommitment(input: {
   accepted: boolean;
   signatory: string;
+  /** La firma trazada con el dedo, PNG en data URL. */
+  signature?: string | null;
   lang?: Lang;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const signatory = (input.signatory || "").trim();
   if (!input.accepted) return { ok: false, error: "must_accept" };
   if (signatory.length < 2) return { ok: false, error: "must_sign" };
+  const signature = input.signature ?? "";
+  if (!signature.startsWith("data:image/png;base64,") || signature.length > 600_000) {
+    return { ok: false, error: "must_draw" };
+  }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -71,6 +77,14 @@ export async function signCommitment(input: {
     return { ok: false, error: "db_update_failed" };
   }
 
+  // La firma dibujada va aparte y sin bloquear: si la columna (migración 060)
+  // aún no existe, la casa firma igual y la firma sigue en el PDF del correo.
+  const { error: firmaErr } = await admin
+    .from("comercios")
+    .update({ commitment_signature: signature })
+    .eq("id", comercio.id);
+  if (firmaErr) console.error("signCommitment signature save failed", firmaErr.message);
+
   // Email a signed PDF record. Best-effort: a mail/PDF failure must not undo a
   // signature that is already recorded.
   try {
@@ -82,6 +96,7 @@ export async function signCommitment(input: {
     const pdfBase64 = await buildCommitmentPdf({
       maisonName,
       signatory,
+      signaturePng: signature,
       acceptedAtIso: acceptedAt,
       eyebrow: l.pdfEyebrow,
       title: l.pdfTitle,

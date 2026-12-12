@@ -2,6 +2,7 @@
 
 import { Laminas } from "@/components/member/laminas";
 import { useState } from "react";
+import { SignaturePad } from "./signature-pad";
 import Link from "next/link";
 import { Button } from "@/components/member/button";
 import { useRouter } from "next/navigation";
@@ -25,12 +26,13 @@ export default function CommitmentClient({ maisonName }: { maisonName: string })
   const dossierFilename = getMaisonDossierFilename(lang);
 
   const [signatory, setSignatory] = useState("");
+  const [firma, setFirma] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // La clave del error, no el texto: así sigue al idioma si se cambia después.
-  const [error, setError] = useState<"errorMustAccept" | "errorMustSign" | "errorGeneric" | null>(null);
+  const [error, setError] = useState<"errorMustAccept" | "errorMustSign" | "errorMustDraw" | "errorGeneric" | null>(null);
 
-  const canSubmit = accepted && signatory.trim().length >= 2 && !submitting;
+  const canSubmit = accepted && signatory.trim().length >= 2 && !!firma && !submitting;
 
   async function handleSubmit() {
     if (!accepted) {
@@ -41,16 +43,20 @@ export default function CommitmentClient({ maisonName }: { maisonName: string })
       setError("errorMustSign");
       return;
     }
+    if (!firma) {
+      setError("errorMustDraw");
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
     // Sin red la acción lanza en vez de devolver: se trata como un fallo más, y
     // el botón no se queda bloqueado hasta recargar.
-    const res = await signCommitment({ accepted, signatory, lang }).catch(() => ({ ok: false as const, error: "network" }));
+    const res = await signCommitment({ accepted, signatory, signature: firma, lang }).catch(() => ({ ok: false as const, error: "network" }));
     if (!res.ok) {
       // El código técnico a la consola; en pantalla, un mensaje traducido.
-      if (res.error !== "must_sign" && res.error !== "must_accept") console.error("signCommitment:", res.error);
-      setError(res.error === "must_sign" ? "errorMustSign" : res.error === "must_accept" ? "errorMustAccept" : "errorGeneric");
+      if (!["must_sign", "must_accept", "must_draw"].includes(res.error)) console.error("signCommitment:", res.error);
+      setError(res.error === "must_sign" ? "errorMustSign" : res.error === "must_draw" ? "errorMustDraw" : res.error === "must_accept" ? "errorMustAccept" : "errorGeneric");
       setSubmitting(false);
       return;
     }
@@ -132,8 +138,15 @@ export default function CommitmentClient({ maisonName }: { maisonName: string })
               value={signatory}
               onChange={(e) => setSignatory(e.target.value)}
               placeholder={l.signaturePlaceholder}
-              className="w-full min-w-0 border-0 border-b border-transparent bg-transparent py-bloque text-champ italic text-text-primary transition-colors duration-200 ease-curato outline-none placeholder:text-text-muted focus:border-accent"
+              className="w-full min-w-0 border-0 border-b border-[rgba(245,239,228,0.22)] bg-transparent py-bloque text-champ italic text-text-primary transition-colors duration-200 ease-curato outline-none placeholder:text-text-muted focus:border-accent"
             />
+          </div>
+
+          <div>
+            <p className="mb-bloque text-capitale uppercase tracking-capitale text-accent">
+              {l.drawLabel} <span className="text-copper-vif">{l.required}</span>
+            </p>
+            <SignaturePad onChange={setFirma} clearLabel={l.drawClear} hint={l.drawHint} />
           </div>
 
           <label className="flex items-start gap-4 cursor-pointer group">

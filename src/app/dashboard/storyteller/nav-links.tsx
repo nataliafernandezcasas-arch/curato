@@ -22,6 +22,6 @@ export function STORYTELLER_LINKS(
       contador: "mensajes-creador",
       barra: true,
     },
-    { href: "/dashboard/storyteller/profil", label: t.navProfile, active: current === "profile", icono: "profil", barra: true },
+    { href: "/dashboard/storyteller/profil", label: t.navProfile, active: current === "profile" || current === "reglages", icono: "profil", barra: true },
   ];
 }

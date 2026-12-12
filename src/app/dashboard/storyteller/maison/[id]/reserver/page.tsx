@@ -18,6 +18,7 @@ import { Row } from "@/components/member/row";
 import { Section } from "@/components/member/section";
 import { Rise } from "@/components/member/motion";
 import { StateMark } from "@/components/member/state-mark";
+import { Check } from "@/components/member/iconos";
 import { enLetra } from "../../../../business/demandes-format";
 
 type Servicio = { name: string; description: string; price: string };
@@ -79,6 +80,9 @@ const TEXTOS = {
     peopleN: (n: number) => `${n} personne${n > 1 ? "s" : ""}`,
     nightsN: (n: number) => `${n} nuit${n > 1 ? "s" : ""}`,
     sentCap: "Demande envoyée",
+    sentTitle: "Votre demande est envoyée",
+    sentNext: "Vous la retrouvez dans Mes visites. Dès que la maison répond, vous recevez un e-mail et une notification.",
+    seeVisits: "Voir mes visites",
     sent: (m: string) => `${m} vous répondra par e-mail. Rien n'est débité avant.`,
     theHouse: "La maison",
     backToMaison: "Revenir à la maison",
@@ -123,6 +127,9 @@ const TEXTOS = {
     peopleN: (n: number) => `${n} ${n > 1 ? "people" : "person"}`,
     nightsN: (n: number) => `${n} night${n > 1 ? "s" : ""}`,
     sentCap: "Request sent",
+    sentTitle: "Your request has been sent",
+    sentNext: "You'll find it in My visits. As soon as the house replies, you'll get an email and a notification.",
+    seeVisits: "See my visits",
     sent: (m: string) => `${m} will reply by email. Nothing is charged before then.`,
     theHouse: "The house",
     backToMaison: "Back to the house",
@@ -167,6 +174,9 @@ const TEXTOS = {
     peopleN: (n: number) => `${n} persona${n > 1 ? "s" : ""}`,
     nightsN: (n: number) => `${n} noche${n > 1 ? "s" : ""}`,
     sentCap: "Solicitud enviada",
+    sentTitle: "Tu solicitud fue enviada",
+    sentNext: "La encuentras en Mis visitas. En cuanto la maison responda, recibes un correo y un aviso.",
+    seeVisits: "Ver mis visitas",
     sent: (m: string) => `${m} te responderá por correo. No se descuenta nada antes.`,
     theHouse: "La maison",
     backToMaison: "Volver a la maison",
@@ -564,13 +574,29 @@ function Reserver({ id }: { id: string }) {
         {/* El éxito no es un diálogo: es esta misma pantalla diciendo que ya
             está, y una salida hacia donde se venía. */}
         {hecho ? (
-          <div className="py-respiro">
-            <StateMark tono="cumplido" capital={t.sentCap}>
-              {t.sent(casa?.name || t.theHouse)}
-            </StateMark>
-            <div className="mt-seccion">
-              <ButtonLink href={volver}>{t.backToMaison}</ButtonLink>
-            </div>
+          // Que no quede duda de que salió (Natalia, 2026-12-12): un sello, la
+          // frase entera, lo que se pidió y qué pasa ahora.
+          <div role="status" className="py-seccion">
+            <Rise>
+              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-sauge-vif/60 bg-sauge-vif/10 text-sauge-vif">
+                <Check size={30} />
+              </span>
+              <p className="mt-fila text-capitale uppercase tracking-capitale text-sauge-vif">{t.sentCap}</p>
+              <h2 className="mt-bloque font-titulo text-titre text-text-primary">{t.sentTitle}</h2>
+              <div className="caja-cristal mt-fila p-fila">
+                <p className="font-titulo text-sous-titre text-text-primary">{casa?.name || t.theHouse}</p>
+                {resumen && <p className="mt-bloque text-corps text-text-primary">{resumen}</p>}
+                <p className="mt-[2px] text-legende text-text-secondary">{t.peopleN(personas)}</p>
+              </div>
+              <p className="mt-fila max-w-[46ch] text-corps text-text-secondary">{t.sentNext}</p>
+              <p className="mt-bloque max-w-[46ch] text-legende text-text-muted">{t.sent(casa?.name || t.theHouse)}</p>
+              <div className="mt-seccion flex flex-col items-start gap-fila">
+                <ButtonLink href="/dashboard/storyteller/visits">{t.seeVisits}</ButtonLink>
+                <Link href={volver} className="inline-flex min-h-11 items-center text-legende text-accent underline underline-offset-4">
+                  {t.backToMaison}
+                </Link>
+              </div>
+            </Rise>
           </div>
         ) : (
           <>
