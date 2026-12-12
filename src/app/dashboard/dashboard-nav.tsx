@@ -214,7 +214,8 @@ export default function DashboardNav({
             <img
               src="/logo-curato-simple.png"
               alt="curato"
-              style={{ height: "12px", width: "auto", display: "block" }}
+              // Más grande desde que el menú de arriba se fue (Natalia, 2026-12-12).
+              style={{ height: "18px", width: "auto", display: "block" }}
             />
           </Link>
 
