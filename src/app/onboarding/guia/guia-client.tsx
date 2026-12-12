@@ -89,7 +89,7 @@ const TEXTOS: Record<
   },
 };
 
-type Perfil = { portraits: Retrato[]; bio: string; subjects: string[]; estilo: Retrato[]; inherited: string | null };
+type Perfil = { portraits: Retrato[]; bio: string; subjects: string[]; propias?: string[]; estilo: Retrato[]; inherited: string | null };
 
 /**
  * La guía de después de la encuesta (Natalia, 2026-10-15): cuatro pantallas

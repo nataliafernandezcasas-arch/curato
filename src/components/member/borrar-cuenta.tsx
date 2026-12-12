@@ -1,5 +1,6 @@
 "use client";
 
+import { olvidarTodo } from "@/lib/recuerdo";
 import { Plegable } from "./plegable";
 import { useState } from "react";
 import Link from "next/link";
@@ -76,6 +77,7 @@ export function BorrarCuenta() {
       const res = await fetch("/api/account/delete", { method: "POST" });
       if (!res.ok) throw new Error(String(res.status));
       // El usuario ya no existe; esto solo limpia las cookies de este aparato.
+      olvidarTodo();
       await createClient().auth.signOut().catch(() => {});
       window.location.replace("/auth/sign-in");
     } catch {

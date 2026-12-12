@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { retratoDeCada } from "@/lib/creator-portrait";
-import { SUBJECT_QUESTION, SUBJECTS, subjectLabel } from "@/lib/photo-subjects";
+import { SUBJECT_QUESTION, SUBJECTS, esPropia, subjectLabel } from "@/lib/photo-subjects";
 import { CreatorsList, type CreadorFila } from "./creators-list";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +50,10 @@ export default async function AdminCreatorsPage() {
 
   const ciudades = [...new Set(lista.flatMap((c) => c.ciudades))].sort((a, b) => a.localeCompare(b, "fr"));
 
+  // Las de la lista y, detrás, las que crearon los propios storytellers.
+  const propias = [...new Set([...temasDe.values()].flat().filter(esPropia))].sort((a, b) => a.localeCompare(b));
+  const filtros = [...SUBJECTS.map((s) => ({ slug: s.slug as string, label: s.fr })), ...propias.map((p) => ({ slug: p, label: p }))];
+
   return (
     <main className="mx-auto max-w-[720px] px-pagina py-seccion">
       <p className="mb-bloque text-capitale uppercase tracking-capitale text-accent">{lista.length} storytellers</p>
@@ -60,7 +64,7 @@ export default async function AdminCreatorsPage() {
           + Nouveau
         </Link>
       </div>
-      <CreatorsList creadores={lista} temas={SUBJECTS.map((s) => ({ slug: s.slug, label: s.fr }))} ciudades={ciudades} />
+      <CreatorsList creadores={lista} temas={filtros} ciudades={ciudades} />
     </main>
   );
 }

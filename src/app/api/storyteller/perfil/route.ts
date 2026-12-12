@@ -15,7 +15,7 @@ import {
   isAllowedImage,
   signPortraits,
 } from "@/lib/creator-portrait";
-import { SUBJECT_MAX, SUBJECT_QUESTION, isSubject } from "@/lib/photo-subjects";
+import { SUBJECT_MAX, SUBJECT_QUESTION, esPropia, esTema, limpiarPropia, mismaPropia } from "@/lib/photo-subjects";
 import { filtroDeUsuario } from "@/lib/identidad";
 
 /**
@@ -96,11 +96,23 @@ export async function GET() {
     const dossier = dossiers.get(creator.id) ?? null;
     const elegidas = Array.isArray(respuesta.data?.answer) ? (respuesta.data.answer as unknown[]) : [];
 
+    // Las categorías que ya crearon otros storytellers, para elegirlas sin
+    // volver a escribirlas.
+    const { data: todas } = await admin.from("creator_survey_responses").select("answer").eq("question_slug", SUBJECT_QUESTION);
+    const propias: string[] = [];
+    for (const fila of todas ?? []) {
+      for (const v of Array.isArray(fila.answer) ? (fila.answer as unknown[]) : []) {
+        if (esPropia(v) && !propias.some((p) => mismaPropia(p, v))) propias.push(limpiarPropia(v));
+      }
+    }
+    propias.sort((x, y) => x.localeCompare(y));
+
     return NextResponse.json({
       portraits: paths.map((path, i) => ({ path, url: urls[i] })).filter((p) => p.url),
       bio: (creator.own_bio as string | null) ?? "",
       estilo: claves.map((path, i) => ({ path, url: fotoUrls[i] })).filter((p) => p.url),
-      subjects: elegidas.filter(isSubject),
+      subjects: elegidas.filter(esTema),
+      propias,
       // Sin retrato propio, la casa ve la foto de Instagram: se enseña como tal.
       inherited: paths.length === 0 ? dossier?.portrait ?? null : null,
       dossier,
@@ -186,8 +198,13 @@ export async function PATCH(request: NextRequest) {
     // Qué fotografía: solo si la pantalla lo cambió. Quien trae más de dos de
     // antes de la migración 033 puede guardar su frase sin tocarlas.
     if (body.subjects !== undefined) {
-      const subjects = Array.isArray(body.subjects) ? [...new Set(body.subjects)] : null;
-      if (!subjects || subjects.length > SUBJECT_MAX || !subjects.every(isSubject)) {
+      const crudas = Array.isArray(body.subjects) ? (body.subjects as unknown[]) : null;
+      const subjects = crudas
+        ? crudas
+            .map((v) => (typeof v === "string" && esPropia(v) ? limpiarPropia(v) : v))
+            .filter((v, i, arr) => arr.findIndex((w) => typeof w === "string" && typeof v === "string" && mismaPropia(w, v)) === i)
+        : null;
+      if (!subjects || subjects.length > SUBJECT_MAX || !subjects.every(esTema)) {
         return NextResponse.json({ error: "Deux au plus." }, { status: 400 });
       }
       const { error: e } =

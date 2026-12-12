@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { olvidarTodo, recordado, recordar } from "@/lib/recuerdo";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { translations, type Lang } from "@/lib/i18n/translations";
@@ -11,13 +12,13 @@ import DashboardNav from "../../dashboard-nav";
 import { STORYTELLER_LINKS } from "../nav-links";
 import { Rise } from "@/components/member/motion";
 import {
-  ArrowRight,
   CaretRight,
   EnvelopeSimple,
   GlobeSimple,
   ICONOS_NAV,
   SignOut,
-  SlidersHorizontal,
+  Gear,
+  ArrowsSwap,
 } from "@/components/member/iconos";
 import { ShieldCheck } from "iconoir-react";
 import type { Dossier } from "@/lib/storyteller-dossier";
@@ -106,7 +107,7 @@ function Fila({
 }) {
   const dentro = (
     <>
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center text-accent">{icono}</span>
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center text-accent/80">{icono}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-corps text-text-primary">{label}</span>
         {detalle && <span className="block text-legende text-text-secondary">{detalle}</span>}
@@ -148,24 +149,24 @@ export default function ProfilPage() {
   const t = translations[lang].dashboard;
   const tx = T[lang] ?? T.fr;
   const router = useRouter();
-  const [dossier, setDossier] = useState<Dossier | null>(null);
-  const [credito, setCredito] = useState<{ mensual: number; usado: number } | null>(null);
-  const [roles, setRoles] = useState<Roles | null>(null);
+  const [dossier, setDossier] = useState<Dossier | null>(() => recordado<Dossier>("perfil-dossier") ?? null);
+  const [credito, setCredito] = useState<{ mensual: number; usado: number } | null>(() => recordado("perfil-credito") ?? null);
+  const [roles, setRoles] = useState<Roles | null>(() => recordado<Roles>("perfil-roles") ?? null);
   const [mensajes, setMensajes] = useState(0);
   const [saliendo, setSaliendo] = useState(false);
 
   useEffect(() => {
     fetch("/api/storyteller/perfil", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { dossier: Dossier | null } | null) => setDossier(d?.dossier ?? null))
+      .then((d: { dossier: Dossier | null } | null) => setDossier(recordar("perfil-dossier", d?.dossier ?? null)))
       .catch(() => {});
     fetch("/api/storyteller/credito", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setCredito({ mensual: d.mensual ?? 0, usado: d.usado ?? 0 }))
+      .then((d) => d && setCredito(recordar("perfil-credito", { mensual: d.mensual ?? 0, usado: d.usado ?? 0 })))
       .catch(() => {});
     fetch("/api/me/roles", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: Roles | null) => setRoles(d))
+      .then((d: Roles | null) => setRoles(recordar("perfil-roles", d)))
       .catch(() => {});
     fetch("/api/mensajes?como=creador&cifra=1", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -176,6 +177,7 @@ export default function ProfilPage() {
   async function salir() {
     setSaliendo(true);
     await olvidarEsteAparato();
+    olvidarTodo();
     await createClient().auth.signOut();
     router.push("/auth/sign-in");
   }
@@ -211,7 +213,7 @@ export default function ProfilPage() {
               <img src={dossier.portrait} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover" />
             ) : (
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-accent/45 font-serif text-sous-titre text-accent">
-                {dossier ? iniciales : <IconoPerfil width={22} height={22} strokeWidth={1.5} />}
+                {dossier ? iniciales : <IconoPerfil width={22} height={22} strokeWidth={1.15} />}
               </span>
             )}
             <span className="min-w-0 flex-1">
@@ -224,47 +226,48 @@ export default function ProfilPage() {
           </Link>
 
           {credito && (
-            <div className="mt-fila flex items-baseline justify-between gap-fila border-b border-[rgba(245,239,228,0.1)] py-fila">
-              <span>
-                <span className="block text-capitale uppercase tracking-capitale text-text-secondary">{tx.credit}</span>
-                <span className="block text-legende text-text-muted">{tx.creditOf(euros(credito.mensual, lang))}</span>
-              </span>
-              <span className="text-sous-titre tabular-nums text-accent">
+            // En tarjeta, el número arriba y lo que es debajo, como las cifras
+            // del perfil (Natalia, 2026-12-12: nada de números flotando).
+            <div className="mt-fila rounded-[16px] border border-[rgba(245,239,228,0.14)] bg-[rgba(245,239,228,0.05)] p-fila">
+              <p className="font-titulo text-titre leading-none tabular-nums text-accent">
                 {euros(credito.mensual - credito.usado, lang)}
-              </span>
+              </p>
+              <p className="mt-bloque text-legende text-text-secondary">
+                {tx.credit} · {tx.creditOf(euros(credito.mensual, lang))}
+              </p>
             </div>
           )}
 
           <Grupo titulo={tx.activity}>
-            <Fila href="/dashboard/storyteller/visits" icono={<IconoVisitas width={20} height={20} strokeWidth={1.5} />} label={t.navVisits} />
+            <Fila href="/dashboard/storyteller/visits" icono={<IconoVisitas width={18} height={18} strokeWidth={1.15} />} label={t.navVisits} />
             <Fila
               href="/dashboard/storyteller/mensajes"
-              icono={<IconoMensajes width={20} height={20} strokeWidth={1.5} />}
+              icono={<IconoMensajes width={18} height={18} strokeWidth={1.15} />}
               label={t.navMessages}
               cifra={mensajes}
             />
           </Grupo>
 
           <Grupo titulo={tx.account}>
-            <Fila href="/dashboard/storyteller/reglages" icono={<SlidersHorizontal size={20} />} label={t.navSettings} />
-            <Fila href="/dashboard/storyteller/reglages" icono={<GlobeSimple size={20} />} label={tx.language} valor={IDIOMA[lang]} />
+            <Fila href="/dashboard/storyteller/reglages" icono={<Gear size={18} />} label={t.navSettings} />
+            <Fila href="/dashboard/storyteller/reglages" icono={<GlobeSimple size={18} />} label={tx.language} valor={IDIOMA[lang]} />
             <Fila
               href="mailto:hello@curatocollective.com"
-              icono={<EnvelopeSimple size={20} />}
+              icono={<EnvelopeSimple size={18} />}
               label={tx.help}
               detalle={tx.helpDetail}
             />
             {roles?.maison && (
-              <Fila href="/dashboard/business" icono={<ArrowRight size={20} />} label={tx.switchTo("Maison")} />
+              <Fila href="/dashboard/business" icono={<ArrowsSwap size={18} />} label={tx.switchTo("Maison")} />
             )}
             {roles?.recruiter && (
-              <Fila href="/dashboard/recruiter" icono={<ArrowRight size={20} />} label={tx.switchTo("Recruiter")} />
+              <Fila href="/dashboard/recruiter" icono={<ArrowsSwap size={18} />} label={tx.switchTo("Recruiter")} />
             )}
-            {roles?.admin && <Fila href="/admin" icono={<ShieldCheck width={20} height={20} strokeWidth={1.5} />} label="Admin" />}
+            {roles?.admin && <Fila href="/admin" icono={<ShieldCheck width={18} height={18} strokeWidth={1.15} />} label="Admin" />}
           </Grupo>
 
           <Grupo>
-            <Fila onClick={saliendo ? undefined : salir} icono={<SignOut size={20} />} label={t.signOut} />
+            <Fila onClick={saliendo ? undefined : salir} icono={<SignOut size={18} />} label={t.signOut} />
           </Grupo>
         </Rise>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { recordado, recordar } from "@/lib/recuerdo";
 import RoleSwitch from "../role-switch";
 import DashboardNav from "../dashboard-nav";
 import { STORYTELLER_LINKS } from "./nav-links";
@@ -105,11 +106,12 @@ export default function InfluencerDashboard() {
   const { lang } = useLang();
   const t = translations[lang].dashboard;
 
-  const [maisons, setMaisons] = useState<Maison[]>([]);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [profileLoading, setProfileLoading] = useState(true);
+  // Lo de la última vez, al instante (src/lib/recuerdo.ts).
+  const [maisons, setMaisons] = useState<Maison[]>(() => recordado<Maison[]>("carnet-maisons") ?? []);
+  const [profile, setProfile] = useState<Profile | null>(() => recordado<Profile>("carnet-perfil") ?? null);
+  const [profileLoading, setProfileLoading] = useState(() => !recordado("carnet-perfil"));
   const [catFilter, setCatFilter] = useState("all");
-  const [maisonsLoading, setMaisonsLoading] = useState(true);
+  const [maisonsLoading, setMaisonsLoading] = useState(() => !recordado("carnet-maisons"));
   const [maisonsFallo, setMaisonsFallo] = useState(false);
   const [preview, setPreview] = useState(false);
 
@@ -148,7 +150,12 @@ export default function InfluencerDashboard() {
       const credito = await fetch("/api/storyteller/credito", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
-      setProfile(creator && credito ? { ...creator, monthly_credit_cop: credito.mensual, credit_used_cop: credito.usado } : creator);
+      setProfile(
+        recordar(
+          "carnet-perfil",
+          creator && credito ? { ...creator, monthly_credit_cop: credito.mensual, credit_used_cop: credito.usado } : creator
+        )
+      );
       setProfileLoading(false);
     }
     loadProfile();
@@ -156,7 +163,7 @@ export default function InfluencerDashboard() {
 
   useEffect(() => {
     async function loadMaisons() {
-      setMaisonsLoading(true);
+      if (!recordado("carnet-maisons")) setMaisonsLoading(true);
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
 
@@ -223,7 +230,12 @@ export default function InfluencerDashboard() {
         const ofertaDe = new Map((ofertas.data ?? []).map((o) => [o.id as string, (o.offer_eur as number | null) ?? null]));
         visibles = visibles.map((m) => ({ ...m, offer_eur: ofertaDe.get(m.id) ?? null }));
       }
-      setMaisons(visibles.filter((m) => (m.photos?.length ?? 0) >= MIN_FOTOS && descripcionMasLarga(m) >= MIN_DESCRIPCION));
+      setMaisons(
+        recordar(
+          "carnet-maisons",
+          visibles.filter((m) => (m.photos?.length ?? 0) >= MIN_FOTOS && descripcionMasLarga(m) >= MIN_DESCRIPCION)
+        )
+      );
       setMaisonsLoading(false);
     }
     loadMaisons();

@@ -2,7 +2,7 @@ import { ArrowLeft, LogOut, QrCode, ShieldCheck, UserPlus } from "iconoir-react"
 import { AdminFila, AdminGrupo, AdminTitulo } from "../fila";
 import AdminLangSwitcher from "../lang-switcher";
 
-const I = { width: 20, height: 20, strokeWidth: 1.5 };
+const I = { width: 20, height: 20, strokeWidth: 1.15 };
 
 /**
  * La pestaña Tools de la barra del admin (Natalia, 2026-12-12): lo que antes

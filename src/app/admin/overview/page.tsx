@@ -39,7 +39,7 @@ async function cifras() {
   return { stActive, sinIg, maSigned, maSoon, recCount, recPending, appPending, sugTotal };
 }
 
-const I = { width: 20, height: 20, strokeWidth: 1.5 };
+const I = { width: 20, height: 20, strokeWidth: 1.15 };
 
 export default async function AdminOverviewPage() {
   const d = await cifras();

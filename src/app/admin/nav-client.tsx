@@ -126,7 +126,7 @@ export default function AdminNavClient() {
             aria-label="Menu"
             className="-mr-2 hidden h-11 w-11 items-center justify-center text-champagne sm:flex transition-colors hover:text-cream"
           >
-            <Menu width={24} height={24} strokeWidth={1.5} />
+            <Menu width={24} height={24} strokeWidth={1.15} />
           </button>
         </div>
       </div>

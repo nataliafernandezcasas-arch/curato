@@ -1,5 +1,6 @@
 "use client";
 
+import { olvidarTodo } from "@/lib/recuerdo";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SignOut } from "@/components/member/iconos";
@@ -39,6 +40,7 @@ export default function ReglagesPage() {
     setBusy(true);
     await olvidarEsteAparato();
     const supabase = createClient();
+    olvidarTodo();
     await supabase.auth.signOut();
     router.push("/auth/sign-in");
   }

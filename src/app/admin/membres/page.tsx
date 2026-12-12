@@ -4,7 +4,7 @@ import { AdminFila, AdminGrupo, AdminTitulo } from "../fila";
 
 export const dynamic = "force-dynamic";
 
-const I = { width: 20, height: 20, strokeWidth: 1.5 };
+const I = { width: 20, height: 20, strokeWidth: 1.15 };
 
 /** La pestaña Members de la barra del admin (Natalia, 2026-12-12). */
 export default async function AdminMembresPage() {

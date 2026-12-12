@@ -42,3 +42,40 @@ export function subjectLabel(slug: string, lang: Lang = "fr"): string {
 export function isSubject(value: unknown): value is SubjectSlug {
   return SUBJECTS.some((s) => s.slug === value);
 }
+
+/**
+ * Las categorías que crea el propio storyteller cuando la suya no está
+ * (Natalia, 2026-12-12: "si no existe, ellos la crean"). Se guardan tal cual,
+ * en el mismo array que las de la lista, con su texto: "Lifestyle", "Sport".
+ * Las respuestas antiguas (food, travel…) no cuentan como propias: siguen
+ * fuera, como decidió la migración 033.
+ */
+export const PROPIA_MAX = 32;
+
+const plano = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+/** El texto limpio: sin espacios de más y con la primera en mayúscula. */
+export function limpiarPropia(texto: string): string {
+  const t = texto.replace(/\s+/g, " ").trim().slice(0, PROPIA_MAX);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+export function esPropia(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const t = value.trim();
+  if (t.length < 2 || t.length > PROPIA_MAX) return false;
+  if (isSubject(t) || t in ANTIGUAS) return false;
+  // Que no repita una de la lista con otras palabras exactas.
+  return !SUBJECTS.some((s) => [s.fr, s.en, s.es].some((l) => plano(l) === plano(t)));
+}
+
+/** Una de la lista o una propia: lo que se puede guardar. */
+export function esTema(value: unknown): value is string {
+  return isSubject(value) || esPropia(value);
+}
+
+/** La misma categoría escrita de dos maneras cuenta una vez ("sport" y "Sport"). */
+export function mismaPropia(a: string, b: string): boolean {
+  return plano(a) === plano(b);
+}

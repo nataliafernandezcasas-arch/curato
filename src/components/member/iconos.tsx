@@ -33,6 +33,8 @@ import {
   Plus as IPlus,
   QrCode as IQrCode,
   Search as ISearch,
+  Settings as ISettings,
+  Repeat as IRepeat,
   Sparks as ISparks,
   Star as IStar,
   StarSolid as IStarSolid,
@@ -70,7 +72,8 @@ export const ICONOS_NAV = {
 export type IconoNav = keyof typeof ICONOS_NAV;
 
 /** El trazo de Curato, el mismo en todas partes. */
-export const TRAZO = 1.5;
+// Más fino, como la Cormorant en Light (Natalia, 2026-12-12: "más elegantes").
+export const TRAZO = 1.15;
 
 /**
  * Toda la app con Iconoir (Natalia, 2026-10-20). Las pantallas escribían los
@@ -123,6 +126,8 @@ export const QrCode = icono(IQrCode);
 export const Question = icono(IHelpCircle);
 export const SignOut = icono(ILogOut);
 export const SlidersHorizontal = icono(IFilterList);
+export const Gear = icono(ISettings);
+export const ArrowsSwap = icono(IRepeat);
 export const Sparkle = icono(ISparks);
 export const Star = icono(IStar, IStarSolid);
 export const Trash = icono(ITrash);

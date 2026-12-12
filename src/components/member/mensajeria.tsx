@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { recordado, recordar } from "@/lib/recuerdo";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Lang } from "@/lib/i18n/translations";
@@ -268,7 +269,7 @@ export function Mensajeria({ como, lang }: { como: Como; lang: Lang }) {
 }
 
 function Lista({ como, lang, t }: { como: Como; lang: Lang; t: Textos }) {
-  const [lista, setLista] = useState<Resumen[] | null>(null);
+  const [lista, setLista] = useState<Resumen[] | null>(() => recordado<Resumen[]>(`mensajes-${como}`) ?? null);
   const [fallo, setFallo] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -276,7 +277,7 @@ function Lista({ como, lang, t }: { como: Como; lang: Lang; t: Textos }) {
     try {
       const r = await fetch(`/api/mensajes?como=${como}`, { cache: "no-store" });
       if (!r.ok) throw new Error();
-      setLista(((await r.json()) as { conversaciones: Resumen[] }).conversaciones ?? []);
+      setLista(recordar(`mensajes-${como}`, ((await r.json()) as { conversaciones: Resumen[] }).conversaciones ?? []));
     } catch {
       setFallo(true);
     }

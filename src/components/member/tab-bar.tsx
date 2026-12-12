@@ -48,7 +48,8 @@ let ultimoActivo: number | null = null;
 // barra de pestañas de iOS, una lente de cristal que se hincha al moverse y
 // vuelve a su tamaño al llegar (Natalia, 2026-10-09).
 const VIAJE = { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const };
-const LENTE = [1, 1.16, 1];
+// La lente crece poco: al 16 % la píldora se salía de la barra al viajar.
+const LENTE = [1, 1.06, 1];
 
 export function TabBar({ links }: { links: NavLink[] }) {
   const [offline, setOffline] = useState(false);
@@ -78,7 +79,14 @@ export function TabBar({ links }: { links: NavLink[] }) {
   // El hueco de una pestaña dentro de la barra.
   const hueco = (i: number) => {
     const e = etiquetas.current[i];
-    return e ? { x: e.offsetLeft, y: e.offsetTop, width: e.offsetWidth, height: e.offsetHeight } : null;
+    if (!e) return null;
+    // La píldora no se sale nunca de la pantalla (Natalia, 2026-12-12): con
+    // «ADDRESSES» en la primera pestaña, tocaba el borde izquierdo.
+    const borde = 6;
+    const total = caja.current?.offsetWidth ?? window.innerWidth;
+    const ancho = Math.min(e.offsetWidth, total / destinos.length - 4);
+    const x = Math.min(Math.max(e.offsetLeft + (e.offsetWidth - ancho) / 2, borde), total - borde - ancho);
+    return { x, y: e.offsetTop, width: ancho, height: e.offsetHeight };
   };
 
   // Lleva la píldora a una pestaña: de golpe, o viajando y creciendo.
@@ -148,14 +156,14 @@ export function TabBar({ links }: { links: NavLink[] }) {
               ref={(e) => {
                 etiquetas.current[i] = e;
               }}
-              className={`pestana relative z-10 flex flex-col items-center gap-1 !px-4 !py-1.5 !border-transparent !bg-transparent ${l.active ? "!text-[#F5EFE4]" : ""}`}
+              className={`pestana relative z-10 flex flex-col items-center gap-1 !px-3 !py-1.5 !border-transparent !bg-transparent ${l.active ? "!text-[#F5EFE4]" : ""}`}
               style={{ backdropFilter: "none", WebkitBackdropFilter: "none" }}
             >
               {l.icono && (() => {
                 const Icono = ICONOS_NAV[l.icono];
                 return (
                   <span className="relative">
-                    <Icono width={22} height={22} strokeWidth={TRAZO} aria-hidden />
+                    <Icono width={19} height={19} strokeWidth={TRAZO} aria-hidden />
                     {/* La cifra, en el icono, como las apps de mensajes. */}
                     {!!l.cifra && (
                       <span className="absolute -right-2.5 -top-1.5">
@@ -165,7 +173,7 @@ export function TabBar({ links }: { links: NavLink[] }) {
                   </span>
                 );
               })()}
-              <span className="whitespace-nowrap text-capitale uppercase leading-none tracking-[0.12em]">{palabra(l.label)}</span>
+              <span className="whitespace-nowrap text-[10px] uppercase leading-none tracking-[0.1em]">{palabra(l.label)}</span>
               {!l.icono && !!l.cifra && <Cifra n={l.cifra} />}
             </span>
           </Link>
