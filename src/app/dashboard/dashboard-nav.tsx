@@ -167,6 +167,10 @@ export default function DashboardNav({
       ? "creador"
       : null;
   const mensajes = useMensajesSinLeer(comoMensajes);
+  const sinMenuMovil =
+    enlaces.length > 0 &&
+    enlaces.length <= enBarra(enlaces) &&
+    enlaces.some((l) => l.href === "/dashboard/storyteller/profil");
   const links = enlaces.map((l) =>
     l.contador === "demandes"
       ? { ...l, cifra: demandes }
@@ -247,6 +251,10 @@ export default function DashboardNav({
         {/* El menú, con su icono de siempre arriba a la derecha: la flecha
             junto al logotipo no la encontraba nadie (revisión de diseño,
             2026-10-20). */}
+        {/* El storyteller ya no tiene menú arriba en el teléfono: todo cabe en
+            la barra y lo demás (réglages, idioma, salir) vive en la pestaña
+            Profil, como en una app (Natalia, 2026-12-12). */}
+        {!sinMenuMovil && (
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -256,6 +264,7 @@ export default function DashboardNav({
         >
           {open ? <Xmark width={24} height={24} strokeWidth={1.5} /> : <Menu width={24} height={24} strokeWidth={1.5} />}
         </button>
+        )}
 
         <div className="hidden items-center gap-5 sm:flex">
           {roleSwitch}
