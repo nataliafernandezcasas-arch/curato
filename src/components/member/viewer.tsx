@@ -25,6 +25,7 @@ export function Viewer({
   index,
   onClose,
   caption,
+  captions,
   protect = false,
 }: {
   photos: string[];
@@ -32,6 +33,8 @@ export function Viewer({
   index: number | null;
   onClose: () => void;
   caption?: string;
+  /** Un pie por foto (las cifras de cada story); manda sobre `caption`. */
+  captions?: (string | null)[];
   /**
    * Fotografías que se miran pero no se guardan, como el portafolio de un
    * creador: sin menú de "guardar imagen" al mantener pulsado. No impide una
@@ -122,8 +125,8 @@ export function Viewer({
             ))}
           </div>
 
-          {caption && (
-            <p className="px-pagina py-fila text-center text-legende text-text-secondary">{caption}</p>
+          {(captions?.[actual] ?? caption) && (
+            <p className="px-pagina py-fila text-center text-legende text-text-secondary">{captions?.[actual] ?? caption}</p>
           )}
         </motion.div>
       )}

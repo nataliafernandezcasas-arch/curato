@@ -21,7 +21,15 @@ const TODOS_LOS_DIAS = [0, 1, 2, 3, 4, 5, 6];
 /** La agenda guardada, completada con lo de su categoría si falta algo. */
 export function agendaDe(guardada: unknown, categoria: string | null): Agenda {
   const g = (guardada && typeof guardada === "object" ? guardada : {}) as Partial<Agenda>;
-  const modo: Modo = g.modo === "dates" || g.modo === "horaires" ? g.modo : categoria === HOTEL ? "dates" : "horaires";
+  // La categoría manda (Natalia, 2026-12-12): un hotel se reserva por días y
+  // un restaurante, un spa o un salón, por horas. Sin categoría, lo guardado.
+  const modo: Modo = categoria
+    ? categoria === HOTEL
+      ? "dates"
+      : "horaires"
+    : g.modo === "dates" || g.modo === "horaires"
+      ? g.modo
+      : "horaires";
   const llegadas = Array.isArray(g.llegadas)
     ? [...new Set(g.llegadas.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort()
     : TODOS_LOS_DIAS;

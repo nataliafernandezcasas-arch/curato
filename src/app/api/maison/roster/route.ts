@@ -6,6 +6,7 @@ import { signPortraits } from "@/lib/creator-portrait";
 import { subjectLabel } from "@/lib/photo-subjects";
 import { filtroDeUsuario } from "@/lib/identidad";
 import { filtroDeCasa } from "@/lib/casa";
+import { puntuaciones } from "@/lib/puntuacion";
 import { phylloDePrueba, seguidoresCreibles } from "@/lib/storyteller-dossier";
 
 
@@ -118,6 +119,10 @@ export async function GET() {
       sinInstagram ? [] : (deInstagram ?? []).map((r) => [r.id as string, (r.instagram_followers as number | null) ?? null])
     );
 
+    // La media de estrellas que las casas dieron a cada storyteller: solo la
+    // ven las casas (Natalia, 2026-12-12).
+    const estrellas = await puntuaciones(admin, "storytellers", rows.map((c) => c.id as string));
+
     const roster = rows.map((c) => {
       const er = c.engagement_rate as number | null;
       const x = extraById.get(c.id as string);
@@ -140,6 +145,7 @@ export async function GET() {
         bio: ((c.own_bio as string | null | undefined) ?? "").trim() || x?.bio || null,
         avgReach: x?.avgReach ?? null,
         posts3: x?.posts3 ?? [],
+        puntuacion: estrellas.get(c.id as string) ?? null,
       };
     });
 

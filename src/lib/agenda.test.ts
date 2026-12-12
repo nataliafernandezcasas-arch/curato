@@ -7,8 +7,13 @@ describe("el tipo de agenda", () => {
     expect(agendaDe(null, "otra").modo).toBe("horaires");
   });
 
-  it("lo que eligió la casa manda sobre su categoría", () => {
-    expect(agendaDe({ modo: "horaires" }, HOTEL).modo).toBe("horaires");
+  it("la categoría manda: un hotel por días, lo demás por horas", () => {
+    expect(agendaDe({ modo: "horaires" }, HOTEL).modo).toBe("dates");
+    expect(agendaDe({ modo: "dates" }, "otra").modo).toBe("horaires");
+  });
+
+  it("sin categoría, vale lo guardado", () => {
+    expect(agendaDe({ modo: "dates" }, null).modo).toBe("dates");
   });
 
   it("el máximo de noches nunca queda por debajo del mínimo", () => {
