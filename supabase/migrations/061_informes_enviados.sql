@@ -14,3 +14,5 @@ create table if not exists public.informes_enviados (
 
 alter table public.informes_enviados enable row level security;
 -- Sin políticas: solo la clave de servicio (la tarea) la lee y la escribe.
+-- En este proyecto las tablas nuevas no traen permisos para service_role.
+grant select, insert on public.informes_enviados to service_role;
