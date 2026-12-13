@@ -224,7 +224,7 @@ export default function RecruiterCommitmentClient({ recruiterName }: { recruiter
           <div className="space-y-rango">
             <div>
               <label className={labelClass}>{t.nameLabel} <span className="text-copper-vif">*</span></label>
-              <input type="text" value={signatory} onChange={(e) => setSignatory(e.target.value)} placeholder={t.namePlaceholder} className={`${inputClass} italic`} />
+              <input type="text" value={signatory} onChange={(e) => setSignatory(e.target.value)} autoCapitalize="words" placeholder={t.namePlaceholder} className={`${inputClass} italic`} />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>

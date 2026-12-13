@@ -11,21 +11,21 @@ const TEXTOS: Record<
   { placeholder: string; borrar: string; proponer: (q: string) => string; todas: string; ciudad: string }
 > = {
   fr: {
-    placeholder: "Rechercher une maison",
+    placeholder: "Une maison, un hôtel, un spa, une ville…",
     borrar: "Effacer",
     proponer: (q) => `Proposer « ${q} »`,
     todas: "Toutes les villes",
     ciudad: "Ville",
   },
   en: {
-    placeholder: "Search for a house",
+    placeholder: "A house, a hotel, a spa, a city…",
     borrar: "Clear",
     proponer: (q) => `Suggest "${q}"`,
     todas: "All cities",
     ciudad: "City",
   },
   es: {
-    placeholder: "Buscar una casa",
+    placeholder: "Una casa, un hotel, un spa, una ciudad…",
     borrar: "Borrar",
     proponer: (q) => `Proponer «${q}»`,
     todas: "Todas las ciudades",

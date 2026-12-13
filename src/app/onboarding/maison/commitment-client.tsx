@@ -136,7 +136,7 @@ export default function CommitmentClient({ maisonName }: { maisonName: string })
             <input
               type="text"
               value={signatory}
-              onChange={(e) => setSignatory(e.target.value)}
+              onChange={(e) => setSignatory(e.target.value)} autoCapitalize="words"
               placeholder={l.signaturePlaceholder}
               className="w-full min-w-0 border-0 border-b border-[rgba(245,239,228,0.22)] bg-transparent py-bloque text-champ italic text-text-primary transition-colors duration-200 ease-curato outline-none placeholder:text-text-muted focus:border-accent"
             />

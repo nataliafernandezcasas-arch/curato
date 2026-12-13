@@ -12,7 +12,7 @@ import { translations, type Lang } from "@/lib/i18n/translations";
 import { createClient } from "@/lib/supabase/client";
 import { canBypassLaunchGate, isBeforeLaunch } from "@/lib/launch";
 import { demasiadoPronto, finEfectivo, parisParts, parisToIso, type AvailWindow } from "@/lib/availability";
-import { agendaDe, estanciaImposible, estanciaSeSolapa, nochesOcupadas, PASO_MINUTOS, type Agenda, type EstanciaOcupada } from "@/lib/agenda";
+import { agendaDe, costeEstancia, estanciaImposible, estanciaSeSolapa, nochesOcupadas, PASO_MINUTOS, type Agenda, type EstanciaOcupada } from "@/lib/agenda";
 import { Button, ButtonLink } from "@/components/member/button";
 import { Row } from "@/components/member/row";
 import { Section } from "@/components/member/section";
@@ -252,6 +252,31 @@ function Dia({ day, modifiers, className, children, ...props }: DayButtonProps) 
     </button>
   );
 }
+
+/** El desglose de una estancia de hotel con su precio por noche. */
+const ESTANCIA: Record<Lang, { cubre: string; estancia: (n: number, p: string) => string; ofrecido: string; aPagar: string; nada: string }> = {
+  fr: {
+    cubre: "offerts par la maison sur votre séjour",
+    estancia: (n, p) => `${n} ${n > 1 ? "nuits" : "nuit"} × ${p}`,
+    ofrecido: "Offert par la maison",
+    aPagar: "À régler à l'arrivée",
+    nada: "Rien",
+  },
+  en: {
+    cubre: "offered by the house towards your stay",
+    estancia: (n, p) => `${n} ${n > 1 ? "nights" : "night"} × ${p}`,
+    ofrecido: "Offered by the house",
+    aPagar: "To pay on arrival",
+    nada: "Nothing",
+  },
+  es: {
+    cubre: "que la casa te ofrece para tu estancia",
+    estancia: (n, p) => `${n} ${n > 1 ? "noches" : "noche"} × ${p}`,
+    ofrecido: "Lo ofrece la casa",
+    aPagar: "A pagar al llegar",
+    nada: "Nada",
+  },
+};
 
 export default function ReserverPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -762,8 +787,38 @@ function Reserver({ id }: { id: string }) {
               <Section title={t.offer}>
                 <p className="text-corps text-text-secondary">
                   <span className="mr-2 text-titre tabular-nums text-text-primary">{disp.offerEur.toLocaleString(lang)} €</span>
-                  {t.spend}
+                  {esHotel ? ESTANCIA[lang].cubre : t.spend}
                 </p>
+                {/* Un hotel con precio por noche: lo que cuesta la estancia y,
+                    si pasa de la oferta, lo que se paga al llegar (Natalia,
+                    2026-12-13). */}
+                {esHotel &&
+                  (() => {
+                    const c = costeEstancia(noches, agenda.precioNoche, disp.offerEur ?? null);
+                    if (!c) return null;
+                    const e = ESTANCIA[lang];
+                    const eur = (n: number) => `${n.toLocaleString(lang)} €`;
+                    return (
+                      <div className="mt-fila">
+                        <Row
+                          label={<span className="text-legende text-text-secondary">{e.estancia(noches, eur(agenda.precioNoche ?? 0))}</span>}
+                          value={<span className="text-corps tabular-nums text-text-primary">{eur(c.total)}</span>}
+                        />
+                        <Row
+                          label={<span className="text-legende text-text-secondary">{e.ofrecido}</span>}
+                          value={<span className="text-corps tabular-nums text-text-primary">− {eur(c.oferta)}</span>}
+                        />
+                        <Row
+                          label={<span className="text-legende text-text-primary">{e.aPagar}</span>}
+                          value={
+                            <span className={`text-sous-titre tabular-nums ${c.aPagar > 0 ? "text-accent" : "text-sauge-vif"}`}>
+                              {c.aPagar > 0 ? eur(c.aPagar) : e.nada}
+                            </span>
+                          }
+                        />
+                      </div>
+                    );
+                  })()}
               </Section>
             ) : disp?.services?.some((s) => s.name?.trim()) && (
               <Section title={t.rates}>

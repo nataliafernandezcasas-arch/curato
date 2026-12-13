@@ -339,7 +339,7 @@ export default function CandidaturePage() {
               <input
                 type="text"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => setForm({ ...form, name: e.target.value })} autoCapitalize="words"
                 required
                 className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
                 placeholder={type === "creator" ? t.namePlaceholder : t.namePlaceholderMaison}

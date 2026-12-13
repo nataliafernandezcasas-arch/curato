@@ -166,7 +166,7 @@ export default function InvitacionClient({ initialLang }: { initialLang: Lang })
                   <input
                     type="text"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => setName(e.target.value)} autoCapitalize="words"
                     required
                     placeholder={t.namePlaceholder}
                     className="w-full bg-transparent border border-white/10 px-4 py-3 font-serif text-corps font-light text-text-primary placeholder:text-text-muted/30 focus:outline-none focus:border-champagne/30 transition-colors"

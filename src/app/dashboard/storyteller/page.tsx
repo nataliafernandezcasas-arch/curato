@@ -104,6 +104,17 @@ const MIN_DESCRIPCION = 200;
 const descripcionMasLarga = (m: { description: string | null; description_en: string | null; description_es: string | null }) =>
   Math.max(...[m.description, m.description_en, m.description_es].map((d) => (d ?? "").trim().length));
 
+/** Las palabras con que se busca una categoría, en los tres idiomas. */
+const PALABRAS_CATEGORIA: Record<string, string[]> = {
+  "00000000-0000-0000-0000-0000000ca701": ["hôtel", "hotel", "hoteles", "hotels"],
+  "00000000-0000-0000-0000-0000000ca702": ["restaurant", "restaurante", "gastronomie", "gastronomy", "gastronomía", "bar", "café", "table"],
+  "00000000-0000-0000-0000-0000000ca703": ["bien-être", "wellness", "bienestar", "spa", "yoga", "sport"],
+  "00000000-0000-0000-0000-0000000ca704": ["beauté", "beauty", "belleza", "salon", "salón", "coiffure"],
+};
+function palabrasDeCategoria(id: string | null): string[] {
+  return id ? PALABRAS_CATEGORIA[id] ?? [] : [];
+}
+
 export default function InfluencerDashboard() {
   const { lang } = useLang();
   const t = translations[lang].dashboard;
@@ -253,8 +264,8 @@ export default function InfluencerDashboard() {
     loadMaisons();
   }, []);
 
-  // El buscador: por nombre, distrito, dirección o descripción, sin acentos
-  // ni mayúsculas.
+  // El buscador: por nombre, distrito, dirección, descripción, categoría o
+  // ciudad, sin acentos ni mayúsculas.
   const [busqueda, setBusqueda] = useState("");
   const termino = plano(busqueda.trim());
   const [ciudad, setCiudad] = useState<string | null>(null);
@@ -276,9 +287,18 @@ export default function InfluencerDashboard() {
     .filter(
       (m) =>
         !termino ||
-        [m.name, m.arrondissement, m.address, m.description, m.description_en, m.description_es].some((campo) =>
-          plano(campo).includes(termino)
-        )
+        [
+          m.name,
+          m.arrondissement,
+          m.address,
+          m.description,
+          m.description_en,
+          m.description_es,
+          // Se busca también por categoría y por ciudad (Natalia, 2026-12-13):
+          // «hotel», «spa», «restaurante», «Paris».
+          ...palabrasDeCategoria(m.category_id),
+          ciudades.find((c) => c.id === m.city_id)?.name ?? (m.arrondissement ? "Paris" : null),
+        ].some((campo) => plano(campo).includes(termino))
     );
   // Las nuevas, deslizándose de lado antes de la lista (sin búsqueda en curso).
   const nuevas = enCiudad.filter((m) => esNueva(m.signed_at)).slice(0, 10);

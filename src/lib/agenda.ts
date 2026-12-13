@@ -10,7 +10,17 @@ import { parisParts, type BlockedDate } from "./availability";
  *   cuántas noches como mínimo y como máximo, y las fechas cerradas.
  */
 export type Modo = "horaires" | "dates";
-export type Agenda = { modo: Modo; llegadas: number[]; minNoches: number; maxNoches: number };
+export type Agenda = {
+  modo: Modo;
+  llegadas: number[];
+  minNoches: number;
+  maxNoches: number;
+  /**
+   * Un hotel: lo que cuesta una noche, en euros (Natalia, 2026-12-13). Si la
+   * estancia cuesta más que la oferta, el storyteller ve lo que paga al llegar.
+   */
+  precioNoche: number | null;
+};
 
 export const HOTEL = "00000000-0000-0000-0000-0000000ca701";
 // Cada cuánto se ofrece una hora de llegada dentro de una franja.
@@ -35,7 +45,9 @@ export function agendaDe(guardada: unknown, categoria: string | null): Agenda {
     : TODOS_LOS_DIAS;
   const minNoches = entero(g.minNoches, 1, MAX_NOCHES, 1);
   const maxNoches = Math.max(minNoches, entero(g.maxNoches, 1, MAX_NOCHES, 3));
-  return { modo, llegadas, minNoches, maxNoches };
+  const p = Number(g.precioNoche);
+  const precioNoche = Number.isInteger(p) && p >= 1 && p <= 20000 ? p : null;
+  return { modo, llegadas, minNoches, maxNoches, precioNoche };
 }
 
 function entero(v: unknown, min: number, max: number, defecto: number): number {
@@ -96,4 +108,16 @@ export function estanciaSeSolapa(llegadaYmd: string, noches: number, ocupadas: S
 /** La estancia de un hotel a partir del instante de llegada que se guarda. */
 export function estanciaImposibleDesde(slotStart: string, noches: number, agenda: Agenda, cerradas: BlockedDate[]) {
   return estanciaImposible(parisParts(slotStart).ymd, noches, agenda, cerradas);
+}
+
+/**
+ * Lo que cuesta una estancia y lo que el storyteller paga al llegar: las noches
+ * por el precio de una, menos la oferta de la casa. Sin precio por noche no se
+ * sabe: null.
+ */
+export function costeEstancia(noches: number, precioNoche: number | null, ofertaEur: number | null) {
+  if (!precioNoche || !Number.isInteger(noches) || noches < 1) return null;
+  const total = noches * precioNoche;
+  const oferta = Math.max(0, ofertaEur ?? 0);
+  return { total, oferta: Math.min(oferta, total), aPagar: Math.max(0, total - oferta) };
 }

@@ -173,7 +173,7 @@ export default function AdminNuevoPage() {
             type="text"
             required
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setName(e.target.value)} autoCapitalize="words"
             className={inputClass}
             placeholder={type === "creator" ? "Prénom Nom" : "Le Comptoir du Marais"}
           />

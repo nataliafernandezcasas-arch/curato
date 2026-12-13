@@ -874,7 +874,7 @@ export const translations = {
       visitorsEmpty: "No visit with photos yet.",
       visitedOn: "Visited on {date}",
       visitorsRights: "Usage rights until {date}",
-      tabProfile: "My maison",
+      tabProfile: "My address",
       tabDirectory: "The book",
       navQrScan: "Scanner",
       navBilling: "Billing",
