@@ -7,6 +7,7 @@ import { translations, type Lang } from "@/lib/i18n/translations";
 import { pickLang } from "@/lib/i18n/pick-lang";
 import { Estrellas } from "@/components/member/estrellas";
 import type { Puntuacion } from "@/lib/puntuacion";
+import { etiquetasDe, type Detalle } from "@/lib/subcategoria";
 
 /** Lo que enseña la tarjeta de una casa. */
 export type CasaTarjeta = {
@@ -22,6 +23,8 @@ export type CasaTarjeta = {
   category_id: string | null;
   /** La oferta por visita, en euros (migración 043). */
   offer_eur?: number | null;
+  /** Lo que es dentro de su categoría: estrellas, cocina, servicios (migración 062). */
+  detalle?: Detalle | null;
 };
 
 // Las categorías canónicas de la migración 009.
@@ -72,6 +75,9 @@ export function TarjetaCasa({
 }) {
   const t = translations[lang].dashboard;
   const label = etiquetaDeCategoria(casa.category_id, lang);
+  // En la tarjeta, la categoría y sus dos primeras subcategorías: «Hôtel ·
+  // 5 étoiles», «Restaurant · Japonaise · Bib Gourmand».
+  const linea = [label, ...etiquetasDe(casa.detalle, casa.category_id, lang).slice(0, 2)].filter(Boolean).join(" · ");
   const cuerpo = (
     <>
       {casa.photos?.[0] ? (
@@ -100,7 +106,7 @@ export function TarjetaCasa({
         />
 
         <p className="mt-etiqueta text-legende text-text-secondary">
-          {label}
+          {linea}
           {casa.offer_eur && casa.arrondissement ? ` · Paris ${casa.arrondissement}` : ""}
           {puntuacion && puntuacion.n > 0 && <Estrellas p={puntuacion} lang={lang} className="ml-fila align-middle" />}
           {esNueva(casa.signed_at) && (

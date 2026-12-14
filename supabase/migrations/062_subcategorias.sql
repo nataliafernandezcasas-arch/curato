@@ -1,0 +1,13 @@
+-- 062: las subcategorías de cada casa.
+--
+-- Además de su categoría, la casa dice lo que es dentro de ella:
+--
+--   hotel        { "estrellas": 4 }  o  { "estrellas": "palace" }
+--   restaurante  { "cocinas": ["japonesa"], "michelin": "bib" }
+--                michelin: "guia" | "bib" | "1" | "2" | "3"
+--   wellness     { "servicios": ["spa", "masaje", "hammam"] }
+--   belleza      { "servicios": ["peluqueria", "manicura"] }
+--
+-- Las claves posibles viven en src/lib/subcategoria.ts. Sin valor, la casa
+-- solo enseña su categoría.
+ALTER TABLE comercios ADD COLUMN IF NOT EXISTS detalle JSONB;

@@ -9,6 +9,8 @@ import { Toast, useToast } from "@/components/member/toast";
 import { Lang } from "@/lib/i18n/translations";
 import { createClient } from "@/lib/supabase/client";
 import { CATEGORIA, rangoDe } from "@/lib/oferta";
+import type { Detalle } from "@/lib/subcategoria";
+import { Subcategorias } from "./subcategorias";
 
 type T = Record<string, string>;
 type Window = { day: number; start: string; end: string };
@@ -215,6 +217,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
   const [oferta, setOferta] = useState("");
   const [rango, setRango] = useState<{ min: number; max: number } | null>(null);
   const [categoria, setCategoria] = useState<string | null>(null);
+  const [detalle, setDetalle] = useState<Detalle>({});
   const [menuUrls, setMenuUrls] = useState<string[]>([]);
   const [nota, setNota] = useState("");
   const [loading, setLoading] = useState(true);
@@ -241,6 +244,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
         setOferta(d.offerEur ? String(d.offerEur) : "");
         setRango(d.offerRange ?? null);
         setCategoria(d.categoryId ?? null);
+        setDetalle(d.detalle ?? {});
         setMenuUrls(d.menuUrls ?? []);
         setNota(d.note ?? "");
       })
@@ -306,7 +310,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
         body: JSON.stringify({
           availability,
           agenda,
-          ...(categoria ? { categoryId: categoria } : {}),
+          ...(categoria ? { categoryId: categoria, detalle } : {}),
           blockedSlots: blocked,
           services: services.filter((s) => s.name.trim()),
           offerEur: oferta ? Number(oferta) : null,
@@ -471,6 +475,7 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
             </button>
           ))}
         </div>
+        <Subcategorias categoria={categoria} detalle={detalle} onChange={setDetalle} lang={lang} labelCls={labelCls} />
         <p className="mb-5 font-serif text-legende font-light text-text-secondary">
           {agenda.modo === "dates" ? ta.datesHint : ta.horairesHint}
         </p>
