@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agendaDe, estanciaImposible, estanciaSeSolapa, nochesOcupadas, sumarDias, HOTEL } from "./agenda";
+import { agendaDe, costeEstancia, estanciaImposible, estanciaSeSolapa, nochesOcupadas, sumarDias, HOTEL } from "./agenda";
 
 describe("el tipo de agenda", () => {
   it("sin guardar nada, un hotel va por fechas y el resto por horas", () => {
@@ -69,5 +69,19 @@ describe("estancias que se pisan", () => {
   it("llegar el día que la otra se va no pisa nada", () => {
     expect(estanciaSeSolapa("2026-12-13", 2, ocupadas)).toBe(false);
     expect(estanciaSeSolapa("2026-12-08", 2, ocupadas)).toBe(false);
+  });
+});
+
+describe("lo que cuesta una estancia", () => {
+  it("la oferta cubre hasta donde llega y el resto se paga al llegar", () => {
+    expect(costeEstancia(3, 150, 200)).toEqual({ total: 450, oferta: 200, aPagar: 250 });
+    expect(costeEstancia(1, 150, 200)).toEqual({ total: 150, oferta: 150, aPagar: 0 });
+  });
+  it("sin precio por noche no se calcula nada", () => {
+    expect(costeEstancia(2, null, 200)).toBeNull();
+  });
+  it("el precio por noche se guarda solo si es un entero razonable", () => {
+    expect(agendaDe({ precioNoche: 180 }, null).precioNoche).toBe(180);
+    expect(agendaDe({ precioNoche: -3 }, null).precioNoche).toBeNull();
   });
 });

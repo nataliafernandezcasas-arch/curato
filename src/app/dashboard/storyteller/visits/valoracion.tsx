@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star } from "@/components/member/iconos";
+import { EstrellaFina } from "@/components/member/estrellas";
 import type { Lang } from "@/lib/i18n/translations";
 import { Button } from "@/components/member/button";
 
@@ -98,9 +98,9 @@ export function Valoracion({
               setEstrellas(n);
               setCambiada(true);
             }}
-            className="flex h-11 w-11 items-center justify-center text-accent transition-transform active:scale-90"
+            className="flex h-11 w-11 items-center justify-center transition-transform active:scale-90"
           >
-            <Star size={28} weight={n <= estrellas ? "fill" : "thin"} />
+            <EstrellaFina size={30} llena={n <= estrellas} />
           </button>
         ))}
       </div>

@@ -103,7 +103,7 @@ const OFERTA: Record<Lang, {
 
 // Cómo se reserva la casa (migración 044): por horas, con una o varias
 // franjas por día, o por fechas, como un hotel.
-type Agenda = { modo: "horaires" | "dates"; llegadas: number[]; minNoches: number; maxNoches: number };
+type Agenda = { modo: "horaires" | "dates"; llegadas: number[]; minNoches: number; maxNoches: number; precioNoche: number | null };
 const AGENDA: Record<Lang, {
   categoria: string;
   categorias: Record<string, string>;
@@ -115,6 +115,8 @@ const AGENDA: Record<Lang, {
   arrivalsHint: string;
   minNights: string;
   maxNights: string;
+  precioNoche: string;
+  precioNocheHint: string;
   short: string[];
   notSaved: string;
 }> = {
@@ -128,6 +130,8 @@ const AGENDA: Record<Lang, {
     arrivals: "Jours d'arrivée",
     arrivalsHint: "Les jours où un storyteller peut commencer son séjour.",
     minNights: "Nuits minimum",
+    precioNoche: "Prix d'une nuit",
+    precioNocheHint: "Si le séjour coûte plus que votre offre, le storyteller voit avant de réserver ce qu'il réglera à son arrivée.",
     maxNights: "Nuits maximum",
     short: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
     notSaved: "Le type d'agenda n'a pas été enregistré. Le reste, si.",
@@ -142,6 +146,8 @@ const AGENDA: Record<Lang, {
     arrivals: "Arrival days",
     arrivalsHint: "The days a storyteller can start their stay.",
     minNights: "Minimum nights",
+    precioNoche: "Price per night",
+    precioNocheHint: "If the stay costs more than your offer, the storyteller sees before booking what they'll pay on arrival.",
     maxNights: "Maximum nights",
     short: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     notSaved: "The type of schedule wasn't saved. Everything else was.",
@@ -156,6 +162,8 @@ const AGENDA: Record<Lang, {
     arrivals: "Días de llegada",
     arrivalsHint: "Los días en que un storyteller puede empezar su estancia.",
     minNights: "Noches mínimas",
+    precioNoche: "Precio por noche",
+    precioNocheHint: "Si la estancia cuesta más que tu oferta, el storyteller ve antes de reservar lo que pagará al llegar.",
     maxNights: "Noches máximas",
     short: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
     notSaved: "El tipo de agenda no se guardó. Lo demás, sí.",
@@ -201,7 +209,7 @@ const NO_GUARDADO: Record<Lang, { offer: string; otro: string; carga: string }> 
 
 export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
   const [availability, setAvailability] = useState<Window[]>([]);
-  const [agenda, setAgenda] = useState<Agenda>({ modo: "horaires", llegadas: [0, 1, 2, 3, 4, 5, 6], minNoches: 1, maxNoches: 3 });
+  const [agenda, setAgenda] = useState<Agenda>({ modo: "horaires", llegadas: [0, 1, 2, 3, 4, 5, 6], minNoches: 1, maxNoches: 3, precioNoche: null });
   const [blocked, setBlocked] = useState<Block[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [oferta, setOferta] = useState("");
@@ -554,6 +562,26 @@ export default function MaisonOffer({ t, lang }: { t: T; lang: Lang }) {
                 </span>
               </div>
             ))}
+            {/* El precio de una noche: con él, el storyteller sabe lo que paga
+                al llegar si se queda más de lo que cubre la oferta. */}
+            <div className="mt-fila grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-fila">
+              <label htmlFor="precio-noche" className="text-corps text-text-primary">{ta.precioNoche}</label>
+              <span className="flex items-baseline gap-1">
+                <input
+                  id="precio-noche"
+                  inputMode="numeric"
+                  value={agenda.precioNoche ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\D/g, "").slice(0, 5);
+                    setAgenda((a) => ({ ...a, precioNoche: v ? Number(v) : null }));
+                  }}
+                  placeholder="0"
+                  className="w-20 border-b border-border bg-transparent text-right text-sous-titre tabular-nums text-text-primary outline-none focus:border-accent"
+                />
+                <span className="text-corps text-text-secondary">€</span>
+              </span>
+            </div>
+            <p className="mt-bloque text-legende text-text-secondary">{ta.precioNocheHint}</p>
           </>
         )}
       </section>

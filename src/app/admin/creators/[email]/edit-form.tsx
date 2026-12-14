@@ -83,7 +83,7 @@ export default function CreatorEditForm({ email, initial }: { email: string; ini
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
           <label className={label}>Nom</label>
-          <input className={field} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          <input className={field} value={fullName} onChange={(e) => setFullName(e.target.value)} autoCapitalize="words" />
         </div>
         <div>
           <label className={label}>Instagram (handle)</label>

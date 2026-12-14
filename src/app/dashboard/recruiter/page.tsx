@@ -268,7 +268,7 @@ export default function RecruiterDashboard() {
         <form onSubmit={addProspect} className="space-y-4">
           <div>
             <label className={labelClass}>{t.lblName}</label>
-            <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder={t.phName} required />
+            <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="words" placeholder={t.phName} required />
           </div>
           <div>
             <label className={labelClass}>{t.lblEmail}</label>

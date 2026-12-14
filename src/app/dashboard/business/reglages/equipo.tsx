@@ -172,7 +172,7 @@ export function Equipo({ lang }: { lang: Lang }) {
         <form onSubmit={anadir} className="mt-fila space-y-bloque">
           <input
             value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
+            onChange={(e) => setNombre(e.target.value)} autoCapitalize="words"
             placeholder={t.nombre}
             aria-label={t.nombre}
             autoComplete="off"

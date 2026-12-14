@@ -112,7 +112,7 @@ export default function LaunchForm() {
           type="text"
           required
           value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
+          onChange={(e) => setFullName(e.target.value)} autoCapitalize="words"
           className={inputClass}
           placeholder="Votre nom · Your name"
         />

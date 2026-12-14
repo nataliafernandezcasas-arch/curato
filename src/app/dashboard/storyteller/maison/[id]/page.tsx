@@ -239,14 +239,13 @@ export default function MaisonProfile({ params }: { params: Promise<{ id: string
             <div className="grid md:grid-cols-3 gap-10">
               {/* Left: info */}
               <div className="md:col-span-2">
-                {cat && (
-                  <span className="font-serif text-capitale tracking-[0.3em] uppercase text-accent">
-                    {catLabelText}
-                  </span>
-                )}
-                <h1 className="font-titulo text-cifra font-light text-text-primary leading-tight mt-2 mb-1">
-                  {maison.name}
-                </h1>
+                {/* La categoría a la derecha del nombre (Natalia, 2026-12-13). */}
+                <div className="mb-1 mt-2 flex items-baseline justify-between gap-fila">
+                  <h1 className="min-w-0 font-titulo text-cifra font-light leading-tight text-text-primary">{maison.name}</h1>
+                  {cat && (
+                    <span className="shrink-0 text-capitale uppercase tracking-capitale text-accent">{catLabelText}</span>
+                  )}
+                </div>
                 {maison.arrondissement && (
                   <p className="font-serif text-legende text-text-secondary tracking-wide mb-6">Paris {maison.arrondissement}</p>
                 )}
