@@ -17,6 +17,9 @@ import { ButtonLink } from "@/components/member/button";
 import { Gallery } from "@/components/member/gallery";
 import { Viewer } from "@/components/member/viewer";
 import { Carta } from "@/components/member/carta";
+import { CATEGORIA } from "@/lib/oferta";
+import { detalleDe, etiquetasDe, type Detalle } from "@/lib/subcategoria";
+import { EstrellaFina } from "@/components/member/estrellas";
 
 type MaisonService = { name: string; description: string; price: string };
 type MaisonAvail = {
@@ -50,6 +53,7 @@ type Maison = {
   website_url: string | null;
   contact_instagram?: string | null;
   category_id: string | null;
+  detalle?: Detalle | null;
 };
 
 // Category label keys live in the `dashboard` translation section.
@@ -117,7 +121,14 @@ export default function MaisonProfile({ params }: { params: Promise<{ id: string
         .eq("id", id);
       if (!enVistaPrevia) consulta = consulta.eq("is_reservable", true);
       const { data } = await consulta.maybeSingle();
-      setMaison((data as Maison) ?? null);
+      // Las subcategorías (migración 062), aparte y tolerantes: sin la
+      // columna, la ficha enseña solo la categoría.
+      let detalle: Detalle | null = null;
+      if (data) {
+        const d = await supabase.from("comercios").select("detalle").eq("id", id).maybeSingle();
+        if (!d.error) detalle = ((d.data as { detalle?: Detalle | null } | null)?.detalle) ?? null;
+      }
+      setMaison(data ? ({ ...(data as Maison), detalle }) : null);
       setLoading(false);
     }
     load();
@@ -140,6 +151,13 @@ export default function MaisonProfile({ params }: { params: Promise<{ id: string
   const t = translations[lang].maison;
   const cat = maison?.category_id ? CATEGORY[maison.category_id] : null;
   const catLabelText = cat ? td[SLUG_LABEL_KEY[cat.slug]] : "";
+  // Lo que es dentro de su categoría. Las estrellas de un hotel se dibujan;
+  // lo demás («Japonaise», «Bib Gourmand», «Massage») va en palabras.
+  const detalle = maison ? detalleDe(maison.detalle, maison.category_id) : {};
+  const estrellasHotel = maison?.category_id === CATEGORIA.hotel && typeof detalle.estrellas === "number" ? detalle.estrellas : 0;
+  const subcategorias = maison
+    ? etiquetasDe(estrellasHotel ? { ...detalle, estrellas: undefined } : detalle, maison.category_id, lang)
+    : [];
   // La descripción en su idioma; si no, en el que la casa la tenga.
   const desc = maison
     ? pickLang({ fr: maison.description, en: maison.description_en, es: maison.description_es }, lang) || null
@@ -246,6 +264,18 @@ export default function MaisonProfile({ params }: { params: Promise<{ id: string
                     <span className="shrink-0 text-capitale uppercase tracking-capitale text-accent">{catLabelText}</span>
                   )}
                 </div>
+                {(estrellasHotel > 0 || subcategorias.length > 0) && (
+                  <p className="mb-1 flex flex-wrap items-center gap-x-bloque gap-y-1 text-legende text-text-secondary">
+                    {estrellasHotel > 0 && (
+                      <span className="inline-flex items-center gap-0.5" aria-label={etiquetasDe({ estrellas: estrellasHotel }, maison.category_id, lang)[0]}>
+                        {Array.from({ length: estrellasHotel }, (_, i) => (
+                          <EstrellaFina key={i} size={13} llena />
+                        ))}
+                      </span>
+                    )}
+                    {subcategorias.length > 0 && <span>{subcategorias.join(" · ")}</span>}
+                  </p>
+                )}
                 {maison.arrondissement && (
                   <p className="font-serif text-legende text-text-secondary tracking-wide mb-6">Paris {maison.arrondissement}</p>
                 )}

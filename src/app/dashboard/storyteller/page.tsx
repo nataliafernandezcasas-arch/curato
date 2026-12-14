@@ -21,6 +21,7 @@ import Link from "next/link";
 import { Estrellas } from "@/components/member/estrellas";
 import type { Puntuacion } from "@/lib/puntuacion";
 import type { Lang } from "@/lib/i18n/translations";
+import { palabrasDe, type Detalle } from "@/lib/subcategoria";
 
 // El buscador y la fila de las nuevas.
 const CARNET_FALLO: Record<Lang, string> = {
@@ -59,6 +60,7 @@ type Maison = {
   category_id: string | null;
   city_id?: string | null;
   offer_eur?: number | null;
+  detalle?: Detalle | null;
 };
 
 // Canonical category UUIDs are fixed in migration 009 — map them directly to
@@ -253,6 +255,16 @@ export default function InfluencerDashboard() {
         const ofertaDe = new Map((ofertas.data ?? []).map((o) => [o.id as string, (o.offer_eur as number | null) ?? null]));
         visibles = visibles.map((m) => ({ ...m, offer_eur: ofertaDe.get(m.id) ?? null }));
       }
+      // Las subcategorías (migración 062), igual de tolerantes: sin la columna,
+      // las tarjetas enseñan solo la categoría.
+      const detalles = await supabase
+        .from("comercios")
+        .select("id, detalle")
+        .in("id", visibles.map((m) => m.id));
+      if (!detalles.error) {
+        const detalleDe = new Map((detalles.data ?? []).map((o) => [o.id as string, (o.detalle as Detalle | null) ?? null]));
+        visibles = visibles.map((m) => ({ ...m, detalle: detalleDe.get(m.id) ?? null }));
+      }
       setMaisons(
         recordar(
           "carnet-maisons",
@@ -297,6 +309,8 @@ export default function InfluencerDashboard() {
           // Se busca también por categoría y por ciudad (Natalia, 2026-12-13):
           // «hotel», «spa», «restaurante», «Paris».
           ...palabrasDeCategoria(m.category_id),
+          // Y por subcategoría: «5 étoiles», «japonaise», «Michelin», «massage».
+          ...palabrasDe(m.detalle, m.category_id),
           ciudades.find((c) => c.id === m.city_id)?.name ?? (m.arrondissement ? "Paris" : null),
         ].some((campo) => plano(campo).includes(termino))
     );

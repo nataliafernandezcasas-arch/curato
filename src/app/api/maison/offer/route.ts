@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { filtroDeCasa } from "@/lib/casa";
 import { CATEGORIA, enRango, rangoDe } from "@/lib/oferta";
 import { agendaDe } from "@/lib/agenda";
+import { detalleDe } from "@/lib/subcategoria";
 
 const BUCKET = "maison-menus";
 
@@ -39,6 +40,12 @@ async function agendaGuardada(admin: ReturnType<typeof createAdminClient>, id: s
   return !error && data ? (data as { agenda?: unknown }).agenda ?? null : null;
 }
 
+// Las subcategorías (migración 062), aparte y tolerante como la agenda.
+async function detalleGuardado(admin: ReturnType<typeof createAdminClient>, id: string): Promise<unknown> {
+  const { data, error } = await admin.from("comercios").select("detalle").eq("id", id).maybeSingle();
+  return !error && data ? (data as { detalle?: unknown }).detalle ?? null : null;
+}
+
 export async function GET() {
   try {
     const supabase = await createClient();
@@ -56,6 +63,7 @@ export async function GET() {
       // Entre cuánto y cuánto puede ofrecer, según su categoría.
       offerRange: rangoDe(m.category_id as string | null),
       categoryId: (m.category_id as string | null) ?? null,
+      detalle: detalleDe(await detalleGuardado(admin, m.id), m.category_id as string | null),
       menuUrls: m.menu_urls ?? [],
       note: await notaDe(admin, m.id),
     });
@@ -122,6 +130,12 @@ export async function PATCH(request: NextRequest) {
       const agenda = agendaDe(body.agenda, categoria);
       const { error } = await admin.from("comercios").update({ agenda }).eq("id", m.id);
       if (error) errores.push("agenda");
+    }
+    // Las subcategorías, siempre con la categoría ya decidida: lo que no le
+    // corresponde se descarta. Sin la migración 062, lo demás se guarda.
+    if (body.detalle && typeof body.detalle === "object") {
+      const { error } = await admin.from("comercios").update({ detalle: detalleDe(body.detalle, categoria) }).eq("id", m.id);
+      if (error) errores.push("detalle");
     }
     if (typeof body.note === "string") {
       const storyteller_note = body.note.trim().slice(0, 1000) || null;
