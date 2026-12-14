@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Ciudades } from "@/components/member/ciudades";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { Button } from "@/components/member/button";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { translations } from "@/lib/i18n/translations";
 import { downscaleImage } from "@/lib/image-downscale";
@@ -111,6 +112,63 @@ const TS: Record<"fr" | "en" | "es", { label: string; help: string; add: string;
   },
 };
 
+// La candidatura, paso a paso (Natalia, 2026-12-14): un tema por pantalla,
+// sobre la espiral azul, con los recuadros de cristal de la app.
+type Paso = "toi" | "instagram" | "regard" | "fin";
+const PASOS_CREADOR: Paso[] = ["toi", "instagram", "regard", "fin"];
+const PASOS_CASA: Paso[] = ["toi", "fin"];
+
+const TP: Record<"fr" | "en" | "es", {
+  titulos: Record<Paso, string>;
+  paso: (n: number, total: number) => string;
+  seguir: string;
+  atras: string;
+  nombre: string;
+  email: string;
+}> = {
+  fr: {
+    titulos: { toi: "Vous", instagram: "Votre Instagram", regard: "Votre travail", fin: "Pour finir" },
+    paso: (n, total) => `Étape ${n} sur ${total}`,
+    seguir: "Continuer",
+    atras: "Retour",
+    nombre: "Indiquez votre nom.",
+    email: "Indiquez une adresse email valide.",
+  },
+  en: {
+    titulos: { toi: "You", instagram: "Your Instagram", regard: "Your work", fin: "To finish" },
+    paso: (n, total) => `Step ${n} of ${total}`,
+    seguir: "Continue",
+    atras: "Back",
+    nombre: "Enter your name.",
+    email: "Enter a valid email address.",
+  },
+  es: {
+    titulos: { toi: "Tú", instagram: "Tu Instagram", regard: "Tu trabajo", fin: "Para terminar" },
+    paso: (n, total) => `Paso ${n} de ${total}`,
+    seguir: "Continuar",
+    atras: "Atrás",
+    nombre: "Indica tu nombre.",
+    email: "Indica un email válido.",
+  },
+};
+
+// Las clases de la app: la etiqueta en champagne, el campo de cristal.
+const LABEL = "mb-bloque block text-capitale uppercase tracking-capitale text-accent";
+const AYUDA = "mb-bloque text-legende text-text-secondary";
+const CAMPO = "campo-cristal text-corps text-text-primary";
+const ESTRELLA = <span className="text-copper-vif"> *</span>;
+
+/** La espiral azul detrás, con un velo para que el texto se lea. */
+function Espiral() {
+  return (
+    <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/Background2.jpg" alt="" className="h-full w-full object-cover" />
+      <div className="fondo-flor-velo absolute inset-0" style={{ "--velo": 0.62 } as React.CSSProperties} />
+    </div>
+  );
+}
+
 const PESO: Record<string, string> = {
   fr: "Vos photos sont trop lourdes pour être envoyées ensemble. Retirez-en une ou choisissez des images plus légères.",
   en: "Your photos are too heavy to send together. Remove one or choose lighter images.",
@@ -134,8 +192,43 @@ export default function CandidaturePage() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [paso, setPaso] = useState(0);
   const { lang } = useLang();
   const t = translations[lang].candidature;
+  const tp = TP[lang] ?? TP.fr;
+  const pasos = type === "maison" ? PASOS_CASA : PASOS_CREADOR;
+  const actual = pasos[Math.min(paso, pasos.length - 1)];
+  const ultimo = paso >= pasos.length - 1;
+
+  // Lo que falta en un paso, o null si se puede seguir.
+  function faltaEn(p: Paso): string | null {
+    if (p === "toi") {
+      if (!form.name.trim()) return tp.nombre;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return tp.email;
+    }
+    if (p === "instagram") {
+      if ((Number(seguidores) || 0) < FOLLOWERS_MIN) return TB[lang].followersMin;
+      if (ciudades.length === 0) return TB[lang].citiesRequired;
+    }
+    if (p === "regard") {
+      if (!form.photoStyle.trim()) return t.styleRequired;
+      if (photos.length < PORTFOLIO_MIN) return t.portfolioRequired.replace("{min}", String(PORTFOLIO_MIN));
+      if (stats.length < STATS_MIN) return TS[lang].required;
+    }
+    return null;
+  }
+
+  function irA(n: number) {
+    setError("");
+    setPaso(n);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function elegirTipo(tipo: Type) {
+    setType(tipo);
+    setPaso(0);
+    setError("");
+  }
 
   useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.url)), [photos]);
   useEffect(() => () => stats.forEach((p) => URL.revokeObjectURL(p.url)), [stats]);
@@ -177,6 +270,22 @@ export default function CandidaturePage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // En los pasos de antes, Intro o Continuar llevan al siguiente.
+    if (!ultimo) {
+      const falta = faltaEn(actual);
+      if (falta) setError(falta);
+      else irA(paso + 1);
+      return;
+    }
+    // Lo de los pasos anteriores se vuelve a mirar antes de enviar.
+    for (let i = 0; i < pasos.length - 1; i++) {
+      const falta = faltaEn(pasos[i]);
+      if (falta) {
+        irA(i);
+        setError(falta);
+        return;
+      }
+    }
     if (!ageConfirmed) {
       setError(t.ageRequired);
       return;
@@ -263,387 +372,354 @@ export default function CandidaturePage() {
     }
   }
 
+  const cabecera = (
+    <div className="mb-rango text-center">
+      <Link href="/" className="mb-rango inline-block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-curato-simple.png" alt="curato" style={{ height: "22px", width: "auto" }} />
+      </Link>
+      <h1 className="font-titulo text-sous-titre uppercase tracking-titre text-text-primary">{t.title}</h1>
+      <p className="mt-bloque text-legende text-text-secondary">{t.badge}</p>
+    </div>
+  );
+
+  // La tarjeta oscura de cristal: protege el texto de la espiral.
+  const TARJETA = "caja-cristal !bg-[rgba(20,16,14,0.62)] p-5 sm:p-6";
+
   if (submitted) {
     return (
-      <div className="min-h-[100dvh] relative flex items-center justify-center px-5">
-        <div className="absolute inset-0">
-          <img src="/hero-floral.jpeg" alt="" className="w-full h-full object-cover object-center" />
-          <div className="absolute inset-0 bg-charcoal-deep/75 backdrop-blur-sm" />
-        </div>
-        <motion.div {...fade()} className="relative z-10 text-center max-w-md">
-          <Link href="/" className="inline-block mb-12">
-            <img src="/logo-curato-simple.png" alt="curato" style={{ height: "14px", width: "auto" }} />
-          </Link>
-          <p className="font-serif text-capitale tracking-[0.35em] uppercase text-champagne/60 mb-6">{t.successBadge}</p>
-          <h1 className="font-serif text-cifra font-light tracking-[0.28em] uppercase text-text-primary mb-6">{t.successTitle}</h1>
-          <p className="font-serif text-corps font-light text-text-secondary leading-relaxed mb-10">{t.successText}</p>
-          <Link href="/" className="font-serif text-legende tracking-widest uppercase text-champagne/60 hover:text-champagne transition-colors">
-            {t.successBack}
-          </Link>
+      <div className="relative flex min-h-[100dvh] items-center justify-center px-pagina py-respiro">
+        <Espiral />
+        <motion.div {...fade()} className="relative z-10 w-full max-w-[440px]">
+          {cabecera}
+          <div className={`${TARJETA} text-center`}>
+            <p className="mb-fila text-capitale uppercase tracking-capitale text-accent">{t.successBadge}</p>
+            <h2 className="mb-fila font-titulo text-cifra font-light text-text-primary">{t.successTitle}</h2>
+            <p className="mb-rango text-corps text-text-secondary">{t.successText}</p>
+            <Link href="/" className="text-capitale uppercase tracking-capitale text-accent">
+              {t.successBack}
+            </Link>
+          </div>
         </motion.div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-[100dvh] relative flex items-center justify-center px-5 py-20">
-      <div className="absolute inset-0">
-        <img src="/hero-floral.jpeg" alt="" className="w-full h-full object-cover object-center" />
-        <div className="absolute inset-0 bg-charcoal-deep/75 backdrop-blur-sm" />
-      </div>
+  const quitarFoto = (onClick: () => void) => (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={t.portfolioRemove}
+      className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(20,16,14,0.8)] text-corps leading-none text-text-primary"
+    >
+      ×
+    </button>
+  );
+  const subir = (texto: string, onFiles: (f: FileList | null) => void) => (
+    <label className="campo-cristal block cursor-pointer !border-dashed py-6 text-center">
+      <input
+        type="file"
+        accept={PORTFOLIO_ACCEPT}
+        multiple
+        onChange={(e) => {
+          onFiles(e.target.files);
+          // Se vacía para que elegir dos veces el mismo archivo funcione.
+          e.target.value = "";
+        }}
+        className="sr-only"
+      />
+      <span className="text-capitale uppercase tracking-capitale text-accent">{texto}</span>
+    </label>
+  );
 
-      <div className="relative z-10 w-full max-w-[520px]">
-        <div className="text-center mb-12">
-          <Link href="/" className="inline-block mb-8">
-            <img src="/logo-curato-simple.png" alt="curato" style={{ height: "14px", width: "auto" }} />
-          </Link>
-          <h1 className="font-serif text-grande font-light tracking-[0.35em] uppercase text-text-primary">{t.title}</h1>
-          <p className="font-serif text-legende font-light text-text-muted mt-3 tracking-wide">{t.badge}</p>
-        </div>
+  return (
+    <div className="relative flex min-h-[100dvh] justify-center px-pagina py-respiro">
+      <Espiral />
+
+      <div className="relative z-10 w-full max-w-[480px]">
+        {cabecera}
 
         {!type ? (
-          <motion.div {...fade(0.1)} className="space-y-4">
-            <p className="font-serif text-capitale tracking-[0.3em] uppercase text-champagne/50 text-center mb-8">{t.chooseLabel}</p>
-            <button
-              onClick={() => setType("creator")}
-              className="w-full group border border-border bg-charcoal-mid/40 p-8 text-left hover:border-champagne/40 hover:bg-charcoal-mid transition-all duration-300"
-            >
-              <p className="font-serif text-capitale tracking-[0.3em] uppercase text-champagne/50 mb-3">{t.creatorLabel}</p>
-              <p className="font-serif text-sous-titre font-light tracking-wider uppercase text-text-primary">{t.creatorTitle}</p>
-              <p className="font-serif text-corps font-light text-text-muted mt-3 leading-relaxed">{t.creatorDesc}</p>
-            </button>
-            <button
-              onClick={() => setType("maison")}
-              className="w-full group border border-border bg-charcoal-mid/40 p-8 text-left hover:border-copper/40 hover:bg-charcoal-mid transition-all duration-300"
-            >
-              <p className="font-serif text-capitale tracking-[0.3em] uppercase text-copper/50 mb-3">{t.maisonLabel}</p>
-              <p className="font-serif text-sous-titre font-light tracking-wider uppercase text-text-primary">{t.maisonTitle}</p>
-              <p className="font-serif text-corps font-light text-text-muted mt-3 leading-relaxed">{t.maisonDesc}</p>
-            </button>
+          <motion.div {...fade(0.1)} className="space-y-fila">
+            <p className="mb-fila text-center text-capitale uppercase tracking-capitale text-accent">{t.chooseLabel}</p>
+            {(["creator", "maison"] as const).map((tipo) => (
+              <button
+                key={tipo}
+                onClick={() => elegirTipo(tipo)}
+                className={`${TARJETA} block w-full text-left transition-colors duration-200 ease-curato hover:!border-[rgba(203,183,143,0.5)]`}
+              >
+                <p className="mb-bloque text-capitale uppercase tracking-capitale text-accent">
+                  {tipo === "creator" ? t.creatorLabel : t.maisonLabel}
+                </p>
+                <p className="font-titulo text-sous-titre text-text-primary">{tipo === "creator" ? t.creatorTitle : t.maisonTitle}</p>
+                <p className="mt-bloque text-corps text-text-secondary">{tipo === "creator" ? t.creatorDesc : t.maisonDesc}</p>
+              </button>
+            ))}
           </motion.div>
         ) : (
-          <motion.form {...fade(0.1)} onSubmit={handleSubmit} className="space-y-5">
-            <div className="flex items-center gap-4 mb-8">
-              <button type="button" onClick={() => setType(null)} className="font-serif text-capitale tracking-[0.2em] uppercase text-text-muted/50 hover:text-text-muted transition-colors">
-                {t.back}
-              </button>
-              <span className="font-serif text-capitale tracking-[0.3em] uppercase text-champagne/50">
-                {type === "creator" ? t.creatorLabel : t.maisonLabel}
-              </span>
+          <form onSubmit={handleSubmit} noValidate>
+            {/* El progreso: una raya por paso, dorada hasta el actual. */}
+            <div className="mb-fila flex gap-1" aria-hidden>
+              {pasos.map((p, i) => (
+                <div key={p} className={`h-0.5 flex-1 rounded-full transition-colors duration-300 ${i <= paso ? "bg-accent" : "bg-[rgba(245,239,228,0.2)]"}`} />
+              ))}
+            </div>
+            <div className="mb-fila flex items-baseline justify-between gap-fila">
+              <p className="text-capitale uppercase tracking-capitale text-text-secondary">{tp.paso(paso + 1, pasos.length)}</p>
+              <p className="text-capitale uppercase tracking-capitale text-accent">{type === "creator" ? t.creatorLabel : t.maisonLabel}</p>
             </div>
 
-            <div>
-              <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
-                {type === "creator" ? t.nameLabel : t.nameLabelMaison}
-              </label>
-              <input
-                type="text"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })} autoCapitalize="words"
-                required
-                className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
-                placeholder={type === "creator" ? t.namePlaceholder : t.namePlaceholderMaison}
-              />
-            </div>
-
-            <div>
-              <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">{t.emailLabel}</label>
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-                className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
-                placeholder={t.emailPlaceholder}
-              />
-            </div>
-
-            {type === "creator" && (
-              <div>
-                <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">{t.instagramLabel}</label>
-                <input
-                  type="text"
-                  value={form.instagram}
-                  onChange={(e) => setForm({ ...form, instagram: e.target.value })}
-                  className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
-                  placeholder={t.instagramPlaceholder}
-                />
-              </div>
-            )}
-
-            {type === "creator" && (
-              <>
-                <div>
-                  <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">{TB[lang].followers}
-                    <span className="text-copper/70"> *</span>
-                  </label>
-                  <p className="font-serif text-legende font-light text-text-muted/60 leading-relaxed mb-3">{TB[lang].followersHelp}</p>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={seguidores}
-                    onChange={(e) => setSeguidores(e.target.value.replace(/\D/g, "").slice(0, 9))}
-                    className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
-                    placeholder={TB[lang].followersPlaceholder}
-                    required
-                  />
-                  {seguidores !== "" && Number(seguidores) < FOLLOWERS_MIN && (
-                    <p className="mt-2 font-serif text-legende font-light text-copper/80">{TB[lang].followersMin}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
-                    {TB[lang].cities}
-                    <span className="text-copper/70"> *</span>
-                  </label>
-                  <p className="font-serif text-legende font-light text-text-muted/60 leading-relaxed mb-3">{TB[lang].citiesHelp}</p>
-                  <Ciudades
-                    valor={ciudades}
-                    onChange={setCiudades}
-                    placeholder={TB[lang].citiesPlaceholder}
-                    anadir={TB[lang].add}
-                    quitar={TB[lang].remove}
-                    inputClassName="px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
-                  />
-                </div>
-              </>
-            )}
-
-            {/* A creator is chosen for their eye, so the eye has to be on the form.
-                Both fields are required for creators and absent for maisons. */}
-            {type === "creator" && (
-              <>
-                <div>
-                  <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
-                    {t.styleLabel}
-                    <span className="text-copper/70"> *</span>
-                  </label>
-                  <textarea
-                    value={form.photoStyle}
-                    onChange={(e) => setForm({ ...form, photoStyle: e.target.value })}
-                    rows={3}
-                    maxLength={400}
-                    required
-                    className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40 resize-none"
-                    placeholder={t.stylePlaceholder}
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
-                    {t.portfolioLabel}
-                    <span className="text-copper/70"> *</span>
-                  </label>
-                  <p className="font-serif text-legende font-light text-text-muted/60 leading-relaxed mb-4">
-                    {t.portfolioHelp
-                      .replace("{min}", String(PORTFOLIO_MIN))
-                      .replace("{max}", String(PORTFOLIO_MAX))}
-                  </p>
-
-                  {photos.length > 0 && (
-                    <div className="grid grid-cols-3 gap-2 mb-4">
-                      {photos.map((p, i) => (
-                        <div key={p.url} className="relative aspect-square group">
-                          <img src={p.url} alt="" className="w-full h-full object-cover border border-border" />
-                          <button
-                            type="button"
-                            onClick={() => removePhoto(i)}
-                            aria-label={t.portfolioRemove}
-                            className="absolute top-1 right-1 w-7 h-7 flex items-center justify-center bg-charcoal-deep/80 border border-border text-text-secondary hover:text-text-primary hover:border-champagne/40 transition-colors font-serif text-corps leading-none"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {photos.length < PORTFOLIO_MAX && (
-                    <label className="block w-full border border-dashed border-border hover:border-champagne/40 bg-charcoal-mid/40 hover:bg-charcoal-mid transition-all duration-300 py-7 text-center cursor-pointer">
-                      <input
-                        type="file"
-                        accept={PORTFOLIO_ACCEPT}
-                        multiple
-                        onChange={(e) => {
-                          addPhotos(e.target.files);
-                          // Clear it so picking the same file twice still fires onChange.
-                          e.target.value = "";
-                        }}
-                        className="sr-only"
-                      />
-                      <span className="font-serif text-legende tracking-[0.2em] uppercase text-champagne/60">
-                        {t.portfolioAdd}
-                      </span>
-                    </label>
-                  )}
-
-                  <p className="font-serif text-legende font-light text-text-muted/40 mt-3 tracking-wide">
-                    {t.portfolioCount
-                      .replace("{n}", String(photos.length))
-                      .replace("{min}", String(PORTFOLIO_MIN))}
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
-                    {TS[lang].label}
-                    <span className="text-copper/70"> *</span>
-                  </label>
-                  <p className="font-serif text-legende font-light text-text-muted/60 leading-relaxed mb-4">{TS[lang].help}</p>
-
-                  {stats.length > 0 && (
-                    <div className="grid grid-cols-3 gap-2 mb-4">
-                      {stats.map((p, i) => (
-                        <div key={p.url} className="relative aspect-[9/16]">
-                          <img src={p.url} alt="" className="w-full h-full object-cover object-top border border-border" />
-                          <button
-                            type="button"
-                            onClick={() => removeStat(i)}
-                            aria-label={t.portfolioRemove}
-                            className="absolute top-1 right-1 w-7 h-7 flex items-center justify-center bg-charcoal-deep/80 border border-border text-text-secondary hover:text-text-primary hover:border-champagne/40 transition-colors font-serif text-corps leading-none"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {stats.length < STATS_MAX && (
-                    <label className="block w-full border border-dashed border-border hover:border-champagne/40 bg-charcoal-mid/40 hover:bg-charcoal-mid transition-all duration-300 py-7 text-center cursor-pointer">
-                      <input
-                        type="file"
-                        accept={PORTFOLIO_ACCEPT}
-                        multiple
-                        onChange={(e) => {
-                          addStats(e.target.files);
-                          e.target.value = "";
-                        }}
-                        className="sr-only"
-                      />
-                      <span className="font-serif text-legende tracking-[0.2em] uppercase text-champagne/60">{TS[lang].add}</span>
-                    </label>
-                  )}
-                </div>
-              </>
-            )}
-
-            {type === "maison" && (
-              <div>
-                <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">{t.websiteLabel}</label>
-                <input
-                  // Texto y no "url": el navegador exige https:// y rechazaba
-                  // «www.kalatra.com». El https:// lo pone el envío.
-                  type="text"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  value={form.website}
-                  onChange={(e) => setForm({ ...form, website: e.target.value })}
-                  className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
-                  placeholder={t.websitePlaceholder}
-                />
-              </div>
-            )}
-
-            <div>
-              <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
-                {type === "creator" ? t.whyLabel : t.describeLabel}
-                <span className="normal-case tracking-normal ml-2 text-text-muted/40">{t.optional}</span>
-              </label>
-              <textarea
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-                rows={4}
-                className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40 resize-none"
-                placeholder={type === "creator" ? t.whyPlaceholder : t.describePlaceholder}
-              />
-            </div>
-
-            <div>
-              <label className="block font-serif text-capitale tracking-[0.25em] uppercase text-champagne/60 mb-3">
-                {TH[lang].label}
-                <span className="normal-case tracking-normal ml-2 text-text-muted/40">{t.optional}</span>
-              </label>
-              <select
-                value={origen}
-                onChange={(e) => setOrigen(e.target.value)}
-                className="w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors"
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={actual}
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -24 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               >
-                <option value="">{TH[lang].choose}</option>
-                {ORIGENES.map((o) => (
-                  <option key={o.fr} value={o.fr}>{o[lang]}</option>
-                ))}
-                <option value={OTRO}>{TH[lang].other}</option>
-              </select>
-              {origen === OTRO && (
-                <input
-                  type="text"
-                  value={origenOtro}
-                  onChange={(e) => setOrigenOtro(e.target.value)}
-                  maxLength={120}
-                  className="mt-3 w-full px-5 py-4 border border-border bg-charcoal-mid/60 text-text-primary font-serif text-corps font-light focus:outline-none focus:border-champagne/40 transition-colors placeholder:text-text-muted/40"
-                  placeholder={TH[lang].otherPlaceholder}
-                />
-              )}
+                <h2 className="mb-fila font-titulo text-cifra font-light text-text-primary">{tp.titulos[actual]}</h2>
+
+                <div className={`${TARJETA} space-y-rango`}>
+                  {actual === "toi" && (
+                    <>
+                      <div>
+                        <label className={LABEL}>{type === "creator" ? t.nameLabel : t.nameLabelMaison}{ESTRELLA}</label>
+                        <input
+                          type="text"
+                          value={form.name}
+                          onChange={(e) => setForm({ ...form, name: e.target.value })}
+                          autoCapitalize="words"
+                          autoComplete="name"
+                          className={CAMPO}
+                          placeholder={type === "creator" ? t.namePlaceholder : t.namePlaceholderMaison}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL}>{t.emailLabel}{ESTRELLA}</label>
+                        <input
+                          type="email"
+                          inputMode="email"
+                          autoCapitalize="none"
+                          autoComplete="email"
+                          value={form.email}
+                          onChange={(e) => setForm({ ...form, email: e.target.value })}
+                          className={CAMPO}
+                          placeholder={t.emailPlaceholder}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {actual === "instagram" && (
+                    <>
+                      <div>
+                        <label className={LABEL}>{t.instagramLabel}</label>
+                        <input
+                          type="text"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          value={form.instagram}
+                          onChange={(e) => setForm({ ...form, instagram: e.target.value })}
+                          className={CAMPO}
+                          placeholder={t.instagramPlaceholder}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL}>{TB[lang].followers}{ESTRELLA}</label>
+                        <p className={AYUDA}>{TB[lang].followersHelp}</p>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={seguidores}
+                          onChange={(e) => setSeguidores(e.target.value.replace(/\D/g, "").slice(0, 9))}
+                          className={`${CAMPO} tabular-nums`}
+                          placeholder={TB[lang].followersPlaceholder}
+                        />
+                        {seguidores !== "" && Number(seguidores) < FOLLOWERS_MIN && (
+                          <p className="mt-bloque text-legende text-copper-vif">{TB[lang].followersMin}</p>
+                        )}
+                      </div>
+                      <div>
+                        <label className={LABEL}>{TB[lang].cities}{ESTRELLA}</label>
+                        <p className={AYUDA}>{TB[lang].citiesHelp}</p>
+                        <Ciudades
+                          valor={ciudades}
+                          onChange={setCiudades}
+                          placeholder={TB[lang].citiesPlaceholder}
+                          anadir={TB[lang].add}
+                          quitar={TB[lang].remove}
+                          inputClassName={CAMPO}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {/* A un storyteller se le elige por su mirada: tiene que estar en la candidatura. */}
+                  {actual === "regard" && (
+                    <>
+                      <div>
+                        <label className={LABEL}>{t.styleLabel}{ESTRELLA}</label>
+                        <textarea
+                          value={form.photoStyle}
+                          onChange={(e) => setForm({ ...form, photoStyle: e.target.value })}
+                          rows={3}
+                          maxLength={400}
+                          className={`${CAMPO} resize-none`}
+                          placeholder={t.stylePlaceholder}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL}>{t.portfolioLabel}{ESTRELLA}</label>
+                        <p className={AYUDA}>
+                          {t.portfolioHelp.replace("{min}", String(PORTFOLIO_MIN)).replace("{max}", String(PORTFOLIO_MAX))}
+                        </p>
+                        {photos.length > 0 && (
+                          <div className="mb-bloque grid grid-cols-3 gap-2">
+                            {photos.map((p, i) => (
+                              <div key={p.url} className="relative aspect-square">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={p.url} alt="" className="h-full w-full rounded-xl object-cover" />
+                                {quitarFoto(() => removePhoto(i))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {photos.length < PORTFOLIO_MAX && subir(t.portfolioAdd, addPhotos)}
+                        <p className="mt-bloque text-legende text-text-muted">
+                          {t.portfolioCount.replace("{n}", String(photos.length)).replace("{min}", String(PORTFOLIO_MIN))}
+                        </p>
+                      </div>
+                      <div>
+                        <label className={LABEL}>{TS[lang].label}{ESTRELLA}</label>
+                        <p className={AYUDA}>{TS[lang].help}</p>
+                        {stats.length > 0 && (
+                          <div className="mb-bloque grid grid-cols-3 gap-2">
+                            {stats.map((p, i) => (
+                              <div key={p.url} className="relative aspect-[9/16]">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={p.url} alt="" className="h-full w-full rounded-xl object-cover object-top" />
+                                {quitarFoto(() => removeStat(i))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {stats.length < STATS_MAX && subir(TS[lang].add, addStats)}
+                      </div>
+                    </>
+                  )}
+
+                  {actual === "fin" && (
+                    <>
+                      {type === "maison" && (
+                        <div>
+                          <label className={LABEL}>{t.websiteLabel}</label>
+                          <input
+                            // Texto y no "url": el navegador exige https:// y rechazaba
+                            // «www.kalatra.com». El https:// lo pone el envío.
+                            type="text"
+                            inputMode="url"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            value={form.website}
+                            onChange={(e) => setForm({ ...form, website: e.target.value })}
+                            className={CAMPO}
+                            placeholder={t.websitePlaceholder}
+                          />
+                        </div>
+                      )}
+                      <div>
+                        <label className={LABEL}>
+                          {type === "creator" ? t.whyLabel : t.describeLabel}
+                          <span className="ml-2 normal-case tracking-normal text-text-muted">{t.optional}</span>
+                        </label>
+                        <textarea
+                          value={form.message}
+                          onChange={(e) => setForm({ ...form, message: e.target.value })}
+                          rows={4}
+                          className={`${CAMPO} resize-none`}
+                          placeholder={type === "creator" ? t.whyPlaceholder : t.describePlaceholder}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL}>
+                          {TH[lang].label}
+                          <span className="ml-2 normal-case tracking-normal text-text-muted">{t.optional}</span>
+                        </label>
+                        <select value={origen} onChange={(e) => setOrigen(e.target.value)} className={CAMPO}>
+                          <option value="">{TH[lang].choose}</option>
+                          {ORIGENES.map((o) => (
+                            <option key={o.fr} value={o.fr}>{o[lang]}</option>
+                          ))}
+                          <option value={OTRO}>{TH[lang].other}</option>
+                        </select>
+                        {origen === OTRO && (
+                          <input
+                            type="text"
+                            value={origenOtro}
+                            onChange={(e) => setOrigenOtro(e.target.value)}
+                            maxLength={120}
+                            className={`${CAMPO} mt-bloque`}
+                            placeholder={TH[lang].otherPlaceholder}
+                          />
+                        )}
+                      </div>
+
+                      {/* Mayor de edad (RGPD) y condiciones. */}
+                      <div className="space-y-fila">
+                        <label className="flex cursor-pointer items-start gap-3">
+                          <input
+                            type="checkbox"
+                            checked={ageConfirmed}
+                            onChange={(e) => setAgeConfirmed(e.target.checked)}
+                            className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-champagne"
+                          />
+                          <span className="text-legende text-text-secondary">{t.ageLabel}{ESTRELLA}</span>
+                        </label>
+                        <label className="flex cursor-pointer items-start gap-3">
+                          <input
+                            type="checkbox"
+                            checked={termsAccepted}
+                            onChange={(e) => setTermsAccepted(e.target.checked)}
+                            className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-champagne"
+                          />
+                          <span className="text-legende text-text-secondary">
+                            {t.termsLabel}{" "}
+                            <Link
+                              href="/condiciones"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-accent underline underline-offset-2"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {t.termsLink}
+                            </Link>
+                            {ESTRELLA}
+                          </span>
+                        </label>
+                      </div>
+                    </>
+                  )}
+
+                  {error && <p role="alert" className="text-legende text-copper-vif">{error}</p>}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="mt-rango flex items-center justify-between gap-fila">
+              <button
+                type="button"
+                onClick={() => (paso === 0 ? elegirTipo(null) : irA(paso - 1))}
+                className="min-h-11 text-capitale uppercase tracking-capitale text-text-secondary transition-colors hover:text-accent"
+              >
+                ← {tp.atras}
+              </button>
+              <Button type="submit" disabled={loading || (ultimo && (!ageConfirmed || !termsAccepted))}>
+                {ultimo ? (loading ? t.submitting : t.submitBtn) : tp.seguir}
+              </Button>
             </div>
 
-            {/* Age 18+ attestation (RGPD) */}
-            <label className="flex items-start gap-3 cursor-pointer group pt-2">
-              <input
-                type="checkbox"
-                checked={ageConfirmed}
-                onChange={(e) => setAgeConfirmed(e.target.checked)}
-                className="mt-1 w-4 h-4 accent-champagne cursor-pointer flex-shrink-0"
-              />
-              <span className="font-serif text-legende font-light text-text-secondary leading-relaxed tracking-wide group-hover:text-text-primary transition-colors">
-                {t.ageLabel}
-                <span className="text-copper/70"> *</span>
-              </span>
-            </label>
-
-            {/* Terms & Conditions acceptance */}
-            <label className="flex items-start gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
-                checked={termsAccepted}
-                onChange={(e) => setTermsAccepted(e.target.checked)}
-                className="mt-1 w-4 h-4 accent-champagne cursor-pointer flex-shrink-0"
-              />
-              <span className="font-serif text-legende font-light text-text-secondary leading-relaxed tracking-wide group-hover:text-text-primary transition-colors">
-                {t.termsLabel}{" "}
-                <Link
-                  href="/condiciones"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-champagne/80 hover:text-champagne underline underline-offset-2 transition-colors"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {t.termsLink}
-                </Link>
-                <span className="text-copper/70"> *</span>
-              </span>
-            </label>
-
-            {error && (
-              <p className="font-serif text-legende font-light text-copper/80 leading-relaxed border-l border-copper/40 pl-4">{error}</p>
-            )}
-
-            <button
-              type="submit"
-              disabled={
-                loading ||
-                !ageConfirmed ||
-                !termsAccepted ||
-                (type === "creator" && (photos.length < PORTFOLIO_MIN || stats.length < STATS_MIN || !form.photoStyle.trim()))
-              }
-              className="w-full font-serif text-legende tracking-widest uppercase text-charcoal-deep bg-champagne py-4 hover:bg-copper hover:text-white transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? t.submitting : t.submitBtn}
-            </button>
-
-            <p className="text-center font-serif text-legende font-light text-text-muted/50 tracking-wide">{t.note}</p>
-          </motion.form>
+            {ultimo && <p className="mt-fila text-center text-legende text-text-muted">{t.note}</p>}
+          </form>
         )}
       </div>
     </div>
